@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Biodiesel Factory Adventure</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:transparent;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+#game-canvas{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;display:block}
+#hud,#gameplay-screen{background:transparent}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1.2vh;z-index:20;text-align:center;padding:2vh 3vw}
+.ov.on{display:flex}
+.card{background:rgba(10,25,40,.92);border:2px solid #2fd0c0;border-radius:16px;padding:clamp(10px,2.5vh,26px);max-width:min(92vw,820px);max-height:92vh;overflow:auto;font-size:clamp(12px,2.2vh,17px);line-height:1.5;text-align:left}
+h1{font-size:clamp(22px,7vh,56px);color:#ffd84a;text-shadow:0 3px 10px #000}
+.btn{background:linear-gradient(#25d9c4,#0e8f86);border:0;color:#04201d;font-weight:800;border-radius:12px;padding:1.3vh 3vw;font-size:clamp(13px,2.6vh,20px);cursor:pointer;min-width:min(60vw,260px)}
+.btn.alt{background:linear-gradient(#ffd84a,#e0a800)}.btn:active{transform:scale(.96)}
+input{padding:1.2vh 2vw;border-radius:10px;border:2px solid #2fd0c0;font-size:clamp(13px,2.6vh,20px);text-align:center;width:min(60vw,260px)}
+#menu{background:url(./bg_factory.jpg) center/cover}
+#brief::before,#intro::before{content:"";position:absolute;inset:0;background:url(./bg_factory.jpg) center/cover;filter:blur(8px) brightness(.5);z-index:-1}
+#intro{background:#000;padding:0;gap:0}
+#intro video{position:absolute;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;object-fit:cover;background:#000}
+#story{max-width:90vw;max-height:70vh;position:relative}
+#bSkip{position:fixed;bottom:24px;right:24px;z-index:100;min-width:0;padding:10px 22px}
+#story{font-size:clamp(16px,3.5vh,30px);padding:4vh;background:linear-gradient(135deg,#123,#254);border-radius:16px;min-width:60vw}
+.circ{position:fixed;width:clamp(46px,11vh,70px);height:clamp(46px,11vh,70px);border-radius:50%;border:3px solid #2fd0c0;background:rgba(8,24,36,.85);color:#fff;font-size:clamp(8px,1.6vh,11px);font-weight:700;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.circ i{font-style:normal;font-size:clamp(16px,4vh,26px)}
+#hud.on .circ{display:flex}
+#prof{position:fixed;left:1vw;top:1vh;display:none;gap:8px;align-items:center;background:rgba(8,24,36,.85);border:2px solid #2fd0c0;border-radius:14px;padding:5px 10px;z-index:10;font-size:clamp(11px,2.2vh,16px)}
+#hud.on #prof{display:flex}#prof img{width:clamp(40px,10vh,60px);height:clamp(40px,10vh,60px);border-radius:50%;background:#1b3b52}
+#bRadar{left:1vw;top:calc(1vh + clamp(52px,12vh,74px))}#bSet{right:1vw;top:1vh}#bItem{right:1vw;bottom:2vh}
+.badge{position:absolute;top:-4px;right:-4px;background:#ff4d4d;border-radius:50%;min-width:20px;height:20px;font-size:12px;display:flex;align-items:center;justify-content:center}
+#obj{position:fixed;top:1vh;left:50%;transform:translateX(-50%);background:rgba(8,24,36,.8);padding:6px 14px;border-radius:20px;z-index:10;display:none;font-size:clamp(11px,2.2vh,16px);text-align:center;max-width:46vw}
+#timer{color:#ffd84a;font-weight:800}
+#dlg{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);width:min(86vw,760px);background:rgba(8,24,36,.94);border:2px solid #ffd84a;border-radius:16px;padding:10px;display:none;gap:12px;z-index:30;cursor:pointer;font-size:clamp(12px,2.3vh,18px)}
+#dlg img{width:clamp(60px,16vh,110px);height:clamp(60px,16vh,110px);border-radius:12px;background:#1b3b52;flex:none}
+#dlg b{color:#ffd84a}#dlg small{display:block;opacity:.6;margin-top:4px}
+#rmap{position:relative;width:min(70vh,80vw);aspect-ratio:1;background:#223;border:3px solid #2fd0c0}
+#rmap canvas,#rmap img{position:absolute;inset:0;width:100%;height:100%}
+#dot{position:absolute;width:14px;height:14px;background:#f33;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 10px;border-radius:10px;border:2px solid #2fd0c0;background:#0d2a3d;color:#fff;font-size:inherit;cursor:pointer}
+.opt.ok{background:#1c8f3c}.opt.no{background:#a52a2a}
+.av{display:inline-block;margin:4px;text-align:center;cursor:pointer;padding:6px;border-radius:50% 50% 14px 14px / 30% 30% 14px 14px;border:3px solid transparent;background:radial-gradient(#2b5b7a,#10283a)}
+.av.sel{border-color:#ffd84a}.av img{width:clamp(56px,15vh,100px);height:clamp(56px,15vh,100px);object-fit:contain}
+#avm,#avatar-screen{justify-content:flex-end;background:transparent;pointer-events:none}#avm .card{background:rgba(10,25,40,.72);padding:6px 10px;pointer-events:auto}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:90}
+#toast{position:fixed;top:14vh;left:50%;transform:translateX(-50%);background:#000b;padding:8px 16px;border-radius:20px;z-index:60;display:none}
+#rot{display:none;position:fixed;inset:0;background:#000;z-index:100;align-items:center;justify-content:center;flex-direction:column;font-size:20px;text-align:center;padding:20px}
+@media (orientation:portrait) and (max-width:800px){#rot{display:flex}}
+#joy{position:fixed;left:4vw;bottom:5vh;width:clamp(90px,26vh,140px);height:clamp(90px,26vh,140px);border-radius:50%;background:#fff2;border:2px solid #fff6;z-index:12;display:none;touch-action:none}
+#joy div{position:absolute;left:50%;top:50%;width:40%;height:40%;margin:-20%;border-radius:50%;background:#2fd0c0cc}
+#cert canvas{max-width:88vw;max-height:70vh;border:4px solid #ffd84a;background:#fff}
+html,body,#avatar-screen,#avm,#gameplay-screen,#hud,#briefing-screen,#brief,#radar,#setm,#invm,#matm,#quiz,#cert{background:transparent !important}
+/* alas gelap DI BELAKANG kanvas (bukan di kontainer): jika konteks WebGL hilang, layar tetap gelap, tidak putih */
+body::before{content:"";position:fixed;inset:0;background:#1e293b;z-index:-1;pointer-events:none}
+</style></head><body>
+<div id="menu" class="ov on">
+ <h1>Biodiesel Factory Adventure</h1>
+ <input id="nm" maxlength="16" placeholder="Nama pemain...">
+ <button class="btn" id="bPlay" data-t="play">Mulai Game</button>
+ <button class="btn alt" id="bMat" data-t="mat">Ringkasan Materi</button>
+ <button class="btn alt" id="bAv" data-t="avatar">Pilih Avatar</button>
+ <button class="btn" id="bLang">IND / ENG</button>
+</div>
+<div id="brief" class="ov"><div class="card" style="display:flex;gap:14px;align-items:center">
+ <img id="bpC" data-pid="bima" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="width:clamp(80px,26vh,170px);border-radius:14px;background:#1b3b52">
+ <div><b>Pak Bima – <span data-t="chief">Kepala Insinyur</span></b><p id="briefTxt"></p><br><button class="btn" id="bStartPre" data-t="pre">Mulai Pre-Test</button></div></div></div>
+<div id="intro" class="ov"><video id="vid" playsinline></video><div id="story" style="display:none"></div><button class="btn alt" id="bSkip" data-t="skip">Lewati ⏭</button></div>
+<div id="hud"><div id="prof"><img id="pfC" data-pid="av0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><div><b id="pfN"></b><br>⭐ <span id="pfS">0</span></div></div>
+ <button class="circ" id="bRadar"><i>📡</i>RADAR</button><button class="circ" id="bSet"><i>⚙️</i>SETTING</button>
+ <button class="circ" id="bItem"><i>🎒</i>ITEM<span class="badge" id="itN">0</span></button>
+ <div id="obj"></div></div>
+<div id="dlg"><img id="dgC" data-pid="bima" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><div><b id="dgN"></b><div id="dgT"></div><small data-t="tap">(klik untuk menutup)</small></div></div>
+<div id="radar" class="ov"><div id="rmap"><canvas id="rmc" width="400" height="400"></canvas><img id="rmi" src="./minimap_factory.png" alt=""><div id="dot"></div></div><div id="rco"></div><button class="btn" data-close="radar" data-t="close">Tutup</button></div>
+<div id="setm" class="ov"><div class="card" style="text-align:center"><button class="btn" id="sPause"></button><br><br>
+ <button class="btn alt" id="sV-">🔉 −</button> <button class="btn alt" id="sV+">🔊 +</button><br><br>
+ <button class="btn alt" id="sMus"></button><br><br><button class="btn alt" id="sLang"></button><br><br>
+ <button class="btn" id="sExit" data-t="exit">Keluar ke Menu</button><br><br><button class="btn" data-close="setm" data-t="close">Tutup</button></div></div>
+<div id="invm" class="ov"><div class="card"><h3 data-t="inv">Tas / Inventory</h3><div id="invL"></div></div><button class="btn" data-close="invm" data-t="close">Tutup</button></div>
+<div id="matm" class="ov"><div class="card" id="matT"></div><button class="btn" data-close="matm" data-t="close">Tutup</button></div>
+<div id="avm" class="ov"><div class="card" style="text-align:center"><h3 data-t="avatar">Pilih Avatar</h3><div id="avL"></div><br><button class="btn" id="bAvOk" data-t="ok">Pilih</button></div></div>
+<div id="quiz" class="ov" style="z-index:40"><div class="card" style="width:min(92vw,720px)"><b id="qT" style="color:#ffd84a"></b><p id="qQ"></p><div id="qO"></div></div></div>
+<div id="cert" class="ov" style="z-index:45"><canvas id="certC" width="1000" height="700"></canvas><button class="btn" id="bDl" data-t="dl">Unduh Sertifikat</button></div>
+<div id="fade"></div><div id="toast"></div>
+<div id="joy"><div></div></div>
+<div id="rot">📱↻<br><span data-t="rot">Putar perangkat ke mode mendatar (landscape)</span></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+let MeshoptDecoder=null;
+try{MeshoptDecoder=(await import('three/addons/libs/meshopt_decoder.module.js')).MeshoptDecoder}catch(e){console.warn('MeshoptDecoder tidak dimuat (model terkompresi meshopt tidak akan terbaca):',e)}
+// ===== GLOBALS (semua dideklarasikan dulu) =====
+let scene=null,camera=null,renderer=null,avModel=null,guideModel=null,ppeCabinet=null,clock=null,gameState=null,mixers=[],
+crowd=[],ops=[],opModels=[],itemMeshes=[],machines=[],ppeBody=[],ppeCab=[],drums=[],awardMesh=null,pRen=null,pScene=null,pCam=null,
+audioCtx=null,musicTimer=null,lang=0,vol=.6,musicOn=true,avIdx=0,playerName='',camYaw=0,camPitch=.35,joy={x:0,y:0},keys={},
+ray=null,timerId=null,curQ=null,doorPos=null,introTimer=null,dlgCb=null,avBuilding=null,cands=[];
+const loader=new GLTFLoader();if(MeshoptDecoder)loader.setMeshoptDecoder(MeshoptDecoder);
+const $=id=>document.getElementById(id);
+const T={play:['Mulai Game','Play Game'],mat:['Ringkasan Materi','Brief Material'],avatar:['Pilih Avatar','Select Avatar'],close:['Tutup','Close'],ok:['Pilih','Select'],
+name_ph:['Nama pemain...','Player name...'],need:['Isi nama dulu!','Enter your name first!'],chief:['Kepala Insinyur','Chief Engineer'],pre:['Mulai Pre-Test','Start Pre-Test'],
+skip:['Lewati ⏭','Skip ⏭'],tap:['(klik untuk menutup)','(click to dismiss)'],inv:['Tas / Inventory','Inventory'],exit:['Keluar ke Menu','Exit to Main Menu'],
+dl:['Unduh Sertifikat','Download Certificate'],rot:['Putar perangkat ke mode mendatar (landscape)','Rotate your device to landscape'],pause:['⏸ Jeda','⏸ Pause'],cont:['▶ Lanjut','▶ Continue'],
+mus:['🎵 Musik: ','🎵 Music: '],bahasa:['🌐 Bahasa: IND','🌐 Language: ENG'],empty:['Kosong','Empty'],far:['Dekati dulu!','Move closer!'],
+brief:['Selamat datang, {n}! Pabrik biodiesel kami butuh teknisi baru. Sebelum bertugas, jawab 3 soal pemanasan ini.','Welcome, {n}! Our biodiesel plant needs a new technician. Before duty, answer these 3 warm-up questions.'],
+mattxt:[`<h3>Pengaruh Suhu terhadap Laju Reaksi pada Biodiesel</h3><p>• <b>Energi kinetik</b>: suhu naik → partikel bergerak lebih cepat.<br>• <b>Teori tumbukan</b>: reaksi terjadi bila tumbukan efektif (orientasi tepat & energi ≥ energi aktivasi).<br>• <b>Energi aktivasi</b>: energi minimum agar reaksi berlangsung; katalis NaOH menurunkannya, suhu tidak.<br>• Setiap naik ±10°C, laju ≈ 2× lebih cepat.<br>• <b>Suhu optimum 60°C</b>; titik didih metanol <b>64,7°C</b> (di atasnya metanol menguap).<br>• Fisika terapan: viskositas turun saat hangat, massa jenis biodiesel &lt; air/gliserol, tekanan rendah menurunkan titik didih air.</p>`,
+`<h3>Effect of Temperature on Reaction Rate in Biodiesel</h3><p>• <b>Kinetic energy</b>: higher temperature → faster particles.<br>• <b>Collision theory</b>: reactions need effective collisions (right orientation & energy ≥ activation energy).<br>• <b>Activation energy</b>: minimum energy to react; NaOH catalyst lowers it, heating does not.<br>• Every ±10°C rise roughly doubles the rate.<br>• <b>Optimum 60°C</b>; methanol boils at <b>64.7°C</b> (above it methanol evaporates).<br>• Applied physics: viscosity drops when warm, biodiesel is less dense than water/glycerol, low pressure lowers water's boiling point.</p>`]};
+const t=k=>T[k][lang];
+// ===== DATA =====
+const AV=[{f:'avatar_1',g:'Male',hair:'Hair_SimpleParted',uni:0x7ec8f0,n:['Teknisi Pria Kasual','Casual Male Technician']},
+{f:'avatar_2',g:'Female',hijab:1,uni:0x0e7c86,n:['Teknisi Berhijab','Hijab Technician']},
+{f:'avatar_3',g:'Female',hair:'Hair_Buns',uni:0x1f5fbf,vest:1,n:['Teknisi Kuncir Kuda','Ponytail Technician']},
+{f:'avatar_4',g:'Male',hair:'Hair_Buzzed',glasses:1,uni:0x6b7f99,vest:1,n:['Teknisi Berkacamata','Glasses Technician']}];
+const GUIDE={f:'pak_bima',g:'Male',hair:'Hair_SimpleParted',beard:'Hair_Beard',uni:0xffffff,helm:0xffffff,apd:1,id:'bima'};
+AV.forEach((a,i)=>a.id='av'+i);
+const RM=[
+{n:['Pemurnian','Purification'],x:-16,z:-24,c:0xf1c40f,tm:90,it:[['Saringan Kasar','Coarse Strainer'],['Tabung Asam Fosfat','Phosphoric Acid Tube'],['Katup Aliran','Flow Valve'],['Segel Karet','Rubber Seal'],['Kunci Pas','Wrench']]},
+{n:['Transesterifikasi','Transesterification'],x:0,z:-24,c:0xe67e22,it:[['Elemen Pemanas','Heating Element'],['Termometer Digital','Digital Thermometer'],['Impeller Mixer','Impeller Mixer'],['Tabung Katalis NaOH','NaOH Catalyst Tube'],['Sensor Termostat','Thermostat Sensor']]},
+{n:['Pencucian','Washing'],x:16,z:-24,c:0x5dade2,it:[['Water Heater 50°C','Water Heater 50°C'],['Nozel Kabut','Mist Spray Nozzle'],['Pipa Pembuangan Bawah','Bottom Drain Pipe'],['Kaca Pengukur Batas','Level Sight Glass'],['Pompa Sirkulasi Lembut','Gentle Circulation Pump']]},
+{n:['Pengeringan','Drying'],x:-14,z:-6,c:0x8e2430,it:[['Pompa Vakum','Vacuum Pump'],['Penukar Kalor','Heat Exchanger'],['Pengukur Tekanan','Pressure Gauge'],['Kondensor Uap','Steam Condenser'],['Sensor Kelembapan','Humidity Sensor']]},
+{n:['Filtrasi & Conveyor','Filtration & Conveyor'],x:12,z:-6,c:0x2ecc71,tm:60,it:[['Filter Mikro 5 Mikron','5-Micron Filter'],['Pengukur Beda Tekanan','Differential Pressure Gauge'],['Pompa Dorong','Booster Pump'],['Kunci Torsi','Torque Wrench'],['Botol Sampel','Sample Bottle']]}];
+// Bank soal: QB[ruang][indexBenda] — tambahkan soal lain dengan format yang sama
+const QUESTIONS={
+1:[["Operator melaporkan bahwa tangki reaktor mengalami gangguan pemanas sehingga suhu reaksi turun drastis dari 60°C menjadi 28°C. Akibatnya, pembentukan metil ester (biodiesel) berjalan sangat lambat. Berdasarkan teori tumbukan, alasan paling tepat yang menjelaskan fenomena penurunan laju reaksi tersebut adalah...",["Energi aktivasi reaksi meningkat tajam sehingga molekul metanol tidak mampu berikatan dengan trigliserida.","Energi kinetik rata-rata partikel menurun sehingga frekuensi tumbukan efektif yang melampaui energi aktivasi berkurang.","Viskositas metanol meningkat drastis sehingga katalis basa mengendap dan berhenti memutus rantai karbon minyak.","Tekanan di dalam reaktor menurun tajam sehingga jarak antar partikel reaktan menjadi terlalu jauh untuk bertumbukan.","Reaksi bergeser ke arah reaktan karena transesterifikasi merupakan reaksi endoterm yang hanya berjalan pada suhu tinggi."],1],
+["Dalam uji coba skala laboratorium diperoleh data waktu reaksi biodiesel: Suhu 30°C (120 menit), Suhu 40°C (60 menit), Suhu 50°C (30 menit). Jika suhu reaktor dinaikkan ke titik optimum 60°C dengan pola kenaikan laju konstan, waktu reaksi serta kesimpulan yang tepat adalah...",["20 menit, karena setiap kenaikan 10°C menurunkan energi aktivasi reaksi sebesar setengah kali semula.","15 menit, karena setiap kenaikan 10°C meningkatkan laju reaksi menjadi dua kali lebih cepat.","15 menit, karena jumlah partikel reaktan bertambah dua kali lipat setiap suhu dinaikkan 10°C.","10 menit, karena konstanta laju reaksi meningkat secara eksponensial akibat penguapan pelarut air.","20 menit, karena tumbukan antar molekul trigliserida dan metanol menjadi dua kali lebih elastis."],1],
+["Minyak nabati (nonpolar) dan metanol (polar) cenderung membentuk dua lapisan terpisah meskipun suhu sudah 60°C. Pemasangan Impeller Mixer mempercepat produksi biodiesel. Analisis hubungan pemanasan dan pengadukan terhadap laju reaksi tersebut adalah...",["Pemanasan menurunkan energi aktivasi reaksi, sedangkan pengadukan meningkatkan konsentrasi katalis di permukaan minyak.","Pemanasan memperbesar energi kinetik partikel, sedangkan pengadukan memperluas bidang sentuh antar fasa reaktan.","Pemanasan mengubah sifat kepolaran minyak nabati, sedangkan pengadukan menurunkan titik didih campuran metanol.","Pemanasan meningkatkan jumlah tumbukan efektif, sedangkan pengadukan menjaga suhu reaktor agar tidak melebihi batas.","Pemanasan mempercepat pergerakan ion katalis, sedangkan pengadukan mencegah terbentuknya produk samping berupa gliserol."],1],
+["Seorang teknisi menambahkan katalis NaOH ke dalam reaktor bersuhu 60°C. Perbedaan mendasar antara peran pemanasan dan peran katalis NaOH dalam mempercepat laju reaksi transesterifikasi adalah...",["Pemanasan menambah jumlah partikel bertenaga tinggi, sedangkan katalis menurunkan energi aktivasi melalui jalur reaksi alternatif.","Pemanasan menurunkan energi aktivasi reaksi secara permanen, sedangkan katalis meningkatkan energi kinetik setiap molekul.","Pemanasan mempercepat tercapainya kesetimbangan kimia, sedangkan katalis memperbanyak jumlah total produk biodiesel yang dihasilkan.","Pemanasan mengubah struktur molekul trigliserida menjadi radikal bebas, sedangkan katalis bertindak sebagai reaktan utama.","Pemanasan meningkatkan frekuensi tumbukan total, sedangkan katalis menaikkan titik didih metanol agar tidak mudah menguap."],0],
+["Pekerja mengusulkan suhu reaktor dinaikkan hingga 85°C agar reaksi makin cepat tanpa batas. Jika titik didih metanol 64,7°C dan minyak nabati >200°C, evaluasi paling tepat terhadap usulan tersebut adalah...",["Usulan diterima, karena kenaikan suhu hingga 85°C akan melipatgandakan energi kinetik sehingga waktu reaksi kurang dari 5 menit.","Usulan ditolak, karena pada suhu 85°C katalis NaOH akan terurai sehingga energi aktivasi reaksi kembali meningkat tajam.","Usulan ditolak, karena metanol akan menguap menjadi gas sehingga konsentrasi reaktan cair di dalam reaktor menurun drastis.","Usulan diterima, karena penguapan metanol pada suhu 85°C akan meningkatkan tekanan gas dan mempercepat tumbukan antar molekul.","Usulan ditolak, karena suhu di atas 70°C menyebabkan biodiesel terbakar spontan sebelum sempat dialirkan ke ruang pencucian."],2]],
+2:[["Mencuci biodiesel menggunakan air hangat bersuhu 50°C membuat kotoran lebih cepat larut dan memisah dibandingkan air dingin. Alasan fisika yang paling tepat adalah...",["Air hangat memiliki massa jenis lebih besar sehingga mendorong biodiesel naik dengan tekanan tinggi.","Suhu hangat menurunkan kekentalan fluida sehingga molekul air dan pengotor bergerak lebih leluasa.","Pemanasan mengubah struktur kimia air menjadi pelarut organik yang mengikat rantai minyak.","Suhu tinggi memperbesar gaya tarik antar molekul biodiesel sehingga kotoran terperas keluar.","Air hangat membekukan sisa katalis di permukaan tangki agar mudah disaring oleh operator."],1],
+["Mist Spray Nozzle menyemprotkan air pencuci dalam bentuk butiran kabut halus. Prinsip fisika yang diterapkan pada alat ini adalah...",["Memperkecil massa jenis air sehingga butiran air melayang lebih lama di dalam reaktor.","Menurunkan suhu campuran secara tiba-tiba agar pengotor mengendap di dasar tangki.","Memperluas permukaan bidang sentuh antara butiran air pencuci dan cairan biodiesel.","Meningkatkan tekanan hidrostatis di bagian atas tangki agar kotoran terdorong ke bawah.","Mengubah aliran air menjadi uap bertekanan tinggi untuk memecah ikatan molekul gliserol."],2],
+["Setelah didiamkan, biodiesel murni berada di lapisan atas, sedangkan air pencuci dan gliserol di lapisan bawah. Fenomena ini terjadi karena...",["Biodiesel memiliki titik didih lebih rendah sehingga cenderung naik ke permukaan tangki.","Air pencuci memiliki kekentalan lebih tinggi sehingga tertahan di bagian dasar tangki.","Massa jenis biodiesel lebih kecil dibandingkan massa jenis air dan gliserol di bawahnya.","Gaya dorong pompa sirkulasi hanya bekerja pada lapisan cairan yang berada di bagian atas.","Molekul biodiesel bersifat magnetis ringan sehingga tertarik ke tutup logam bagian atas."],2],
+["Butiran air keruh di dalam biodiesel bersuhu 50°C turun ke dasar tangki dua kali lebih cepat dibandingkan saat bersuhu 25°C. Analisis yang tepat adalah...",["Gaya gravitasi bumi bekerja lebih kuat pada cairan yang memiliki suhu di atas suhu ruang.","Hambatan gesek fluida mengecil saat suhu naik sehingga butiran air turun lebih cepat.","Volume tangki memuai pada suhu hangat sehingga jarak tempuh pengendapan menjadi pendek.","Kadar gliserol di dalam air berkurang setengahnya setiap kali suhu tangki dinaikkan.","Tekanan udara di atas permukaan tangki menekan butiran air agar segera jatuh ke dasar."],1],
+["Operator melarang penggunaan pompa berkecepatan tinggi saat pencucian karena dampak buruk dari aliran yang terlalu deras adalah...",["Gesekan pipa menaikkan suhu secara ekstrem hingga membuat seluruh biodiesel menguap.","Air dan biodiesel teraduk membentuk emulsi keruh yang sangat sulit dipisahkan kembali.","Massa jenis air berubah menjadi lebih ringan daripada biodiesel sehingga posisinya tertukar.","Tekanan pompa yang tinggi membuat sisa katalis mengeras dan menyumbat kaca pengukur.","Butiran air pencuci pecah menjadi gas hidrogen yang berbahaya bagi keselamatan pekerja."],1]],
+3:[["Pemasangan pompa vakum pada tangki pengering mengatasi masalah penguapan air tanpa harus memanaskan biodiesel hingga 100°C dengan cara...",["Menyedot udara di dalam tangki sehingga titik didih air turun di bawah 100°C.","Meniupkan udara kering bertekanan tinggi agar air membeku menjadi kristal es halus.","Menaikkan titik didih biodiesel sehingga air dapat mendidih lebih dulu secara alami.","Mengubah energi listrik pompa langsung menjadi gelombang mikro pemanas molekul air.","Menyerap seluruh kandungan oksigen agar biodiesel tidak mengalami pembakaran spontan."],0],
+["Sisa air cair di dalam biodiesel menyerap panas dari pipa Heat Exchanger hingga berubah menjadi uap air. Perubahan wujud zat ini disebut...",["Menyublim, karena partikel air langsung berubah dari padat menjadi gas di ruang vakum.","Mengembun, karena uap panas melepaskan kalor ke dinding tangki yang bersuhu rendah.","Menguap, karena cairan menyerap kalor hingga partikelnya terlepas menjadi fase gas.","Mencair, karena ikatan antar molekul air melemah akibat kenaikan tekanan di dalam pipa.","Membeku, karena penurunan tekanan vakum mengambil seluruh energi panas dari cairan."],2],
+["Perbandingan laju pengeringan biodiesel pada tekanan udara Kondisi P (0,4 atm) dan Kondisi Q (0,9 atm) pada suhu pemanasan sama menghasilkan kesimpulan...",["Kondisi Q mengering lebih cepat karena tekanan tinggi mendorong uap air keluar lebih kuat.","Kondisi P mengering lebih cepat karena tekanan rendah mempermudah molekul air menguap.","Kedua kondisi memiliki waktu pengeringan yang sama karena suhu pemanasnya tidak diubah.","Kondisi Q menghasilkan biodiesel lebih jernih karena titik didih air turun mendekati 40°C.","Kondisi P menyebabkan biodiesel ikut menguap habis bersama air pada suhu ruang normal."],1],
+["Uap air panas yang tersedot dialirkan melewati pipa pendingin kondensor hingga kembali menjadi air cair. Peristiwa fisika ini disebut...",["Penguapan, karena uap air menyerap suhu dingin dari pipa kondensor di sekitarnya.","Pembekuan, karena tekanan udara di luar pipa pendingin jauh lebih tinggi daripada di dalam.","Kondensasi, karena uap air melepaskan kalor ke pipa pendingin sehingga kembali cair.","Penyubliman, karena gas uap air langsung berubah menjadi endapan mineral di dinding pipa.","Radiasi kalor, karena uap air memancarkan cahaya panas tanpa menyentuh dinding pipa."],2],
+["Jika kandungan air di dalam biodiesel masih tinggi saat digunakan pada mesin kendaraan, kerugian fisik yang terjadi adalah...",["Suhu pembakaran mesin turun drastis dan memicu karat pada komponen logam ruang bakar.","Tekanan ban kendaraan meningkat tajam akibat uap air keluar melalui saluran knalpot.","Massa jenis bahan bakar berkurang sehingga tangki kendaraan menjadi cepat mengembang.","Viskositas bahan bakar hilang total sehingga mesin berputar melebihi batas maksimal.","Titik didih oli mesin naik drastis sehingga sistem pendingin radiator berhenti bekerja."],0]]};
+const ENQ={
+1:[["The operator reports that the reactor tank's heater has malfunctioned, so the reaction temperature dropped sharply from 60°C to 28°C. As a result, methyl ester (biodiesel) formation is very slow. Based on collision theory, the most appropriate reason explaining the drop in reaction rate is...",["The reaction's activation energy increases sharply so methanol molecules cannot bond with triglycerides.","The average kinetic energy of particles decreases so the frequency of effective collisions exceeding the activation energy is reduced.","Methanol viscosity increases drastically so the base catalyst settles and stops breaking the carbon chains of the oil.","Pressure inside the reactor drops sharply so the distance between reactant particles becomes too far for them to collide.","The reaction shifts toward the reactants because transesterification is an endothermic reaction that only runs at high temperature."]],
+["In a laboratory trial, biodiesel reaction time data were obtained: 30°C (120 minutes), 40°C (60 minutes), 50°C (30 minutes). If the reactor temperature is raised to the optimum 60°C with a constant rate-increase pattern, the correct reaction time and conclusion are...",["20 minutes, because every 10°C rise lowers the reaction's activation energy to half its previous value.","15 minutes, because every 10°C rise makes the reaction rate twice as fast.","15 minutes, because the number of reactant particles doubles with every 10°C rise.","10 minutes, because the rate constant increases exponentially due to evaporation of the water solvent.","20 minutes, because collisions between triglyceride and methanol molecules become twice as elastic."]],
+["Vegetable oil (nonpolar) and methanol (polar) tend to form two separate layers even at 60°C. Installing an Impeller Mixer speeds up biodiesel production. The correct analysis of how heating and stirring relate to the reaction rate is...",["Heating lowers the activation energy, while stirring increases the catalyst concentration at the oil surface.","Heating increases the kinetic energy of particles, while stirring enlarges the contact area between reactant phases.","Heating changes the polarity of the vegetable oil, while stirring lowers the boiling point of the methanol mixture.","Heating increases the number of effective collisions, while stirring keeps the reactor temperature from exceeding the limit.","Heating speeds up the movement of catalyst ions, while stirring prevents the formation of glycerol as a by-product."]],
+["A technician adds NaOH catalyst to a reactor at 60°C. The fundamental difference between the role of heating and the role of the NaOH catalyst in speeding up the transesterification rate is...",["Heating increases the number of high-energy particles, while the catalyst lowers the activation energy through an alternative reaction pathway.","Heating permanently lowers the activation energy, while the catalyst raises the kinetic energy of every molecule.","Heating speeds up reaching chemical equilibrium, while the catalyst increases the total amount of biodiesel produced.","Heating turns triglyceride molecules into free radicals, while the catalyst acts as the main reactant.","Heating increases the total collision frequency, while the catalyst raises the boiling point of methanol so it does not evaporate easily."]],
+["A worker proposes raising the reactor temperature to 85°C so the reaction gets faster without limit. Given that methanol boils at 64.7°C and vegetable oil above 200°C, the most appropriate evaluation of this proposal is...",["Accepted, because raising the temperature to 85°C will multiply the kinetic energy so the reaction time is under 5 minutes.","Rejected, because at 85°C the NaOH catalyst decomposes so the activation energy rises sharply again.","Rejected, because methanol will evaporate into gas so the concentration of liquid reactant in the reactor drops drastically.","Accepted, because methanol evaporating at 85°C will raise the gas pressure and speed up collisions between molecules.","Rejected, because temperatures above 70°C cause biodiesel to ignite spontaneously before it can be sent to the washing room."]]],
+2:[["Washing biodiesel with 50°C warm water makes impurities dissolve and separate faster than with cold water. The most appropriate physics reason is...",["Warm water has a higher density so it pushes biodiesel upward under high pressure.","Warm temperature lowers the fluid's viscosity so water and impurity molecules move more freely.","Heating changes the chemical structure of water into an organic solvent that binds the oil chains.","High temperature increases the attraction between biodiesel molecules so impurities are squeezed out.","Warm water freezes leftover catalyst on the tank surface so the operator can filter it easily."]],
+["The Mist Spray Nozzle sprays washing water as fine mist droplets. The physics principle applied in this device is...",["Reducing the density of water so droplets float longer inside the reactor.","Suddenly lowering the mixture temperature so impurities settle at the bottom of the tank.","Enlarging the contact surface area between the washing water droplets and the biodiesel liquid.","Increasing the hydrostatic pressure at the top of the tank so impurities are pushed downward.","Turning the water flow into high-pressure steam to break the bonds of glycerol molecules."]],
+["After being left to stand, pure biodiesel sits in the upper layer, while washing water and glycerol sit in the lower layer. This phenomenon occurs because...",["Biodiesel has a lower boiling point so it tends to rise to the tank surface.","Washing water has a higher viscosity so it is held at the bottom of the tank.","The density of biodiesel is lower than the density of the water and glycerol beneath it.","The thrust of the circulation pump only acts on the liquid layer at the top.","Biodiesel molecules are slightly magnetic so they are attracted to the metal lid at the top."]],
+["Cloudy water droplets in 50°C biodiesel sink to the bottom of the tank twice as fast as at 25°C. The correct analysis is...",["Earth's gravity acts more strongly on liquids whose temperature is above room temperature.","Fluid frictional resistance decreases as temperature rises so water droplets sink faster.","The tank volume expands at warm temperature so the settling distance becomes shorter.","The glycerol content in the water is halved each time the tank temperature is raised.","Air pressure above the tank surface presses the water droplets so they quickly fall to the bottom."]],
+["The operator forbids high-speed pumps during washing because the harmful effect of a flow that is too strong is...",["Pipe friction raises the temperature extremely until all the biodiesel evaporates.","Water and biodiesel get stirred into a cloudy emulsion that is very hard to separate again.","The density of water becomes lighter than biodiesel so their positions are swapped.","High pump pressure hardens leftover catalyst and clogs the sight glass.","Washing water droplets break into hydrogen gas that endangers worker safety."]]],
+3:[["Installing a vacuum pump on the drying tank solves the water evaporation problem without having to heat the biodiesel to 100°C by...",["Sucking air out of the tank so the boiling point of water falls below 100°C.","Blowing high-pressure dry air so the water freezes into fine ice crystals.","Raising the boiling point of biodiesel so water can boil first naturally.","Converting the pump's electrical energy directly into microwaves that heat water molecules.","Absorbing all the oxygen so the biodiesel does not combust spontaneously."]],
+["Leftover liquid water in the biodiesel absorbs heat from the Heat Exchanger pipe until it turns into water vapor. This change of state is called...",["Sublimating, because water particles change directly from solid to gas in the vacuum chamber.","Condensing, because hot vapor releases heat to the low-temperature tank wall.","Evaporating, because the liquid absorbs heat until its particles escape into the gas phase.","Melting, because the bonds between water molecules weaken due to rising pressure in the pipe.","Freezing, because the vacuum pressure drop takes all the heat energy from the liquid."]],
+["Comparing the drying rate of biodiesel at Condition P (0.4 atm) and Condition Q (0.9 atm) at the same heating temperature gives the conclusion...",["Condition Q dries faster because high pressure pushes water vapor out more strongly.","Condition P dries faster because low pressure makes it easier for water molecules to evaporate.","Both conditions have the same drying time because the heating temperature was not changed.","Condition Q produces clearer biodiesel because the boiling point of water falls to nearly 40°C.","Condition P causes the biodiesel to evaporate completely along with the water at normal room temperature."]],
+["The hot water vapor that is sucked out flows through the condenser's cooling pipe until it becomes liquid water again. This physical event is called...",["Evaporation, because the vapor absorbs cold from the surrounding condenser pipe.","Freezing, because the air pressure outside the cooling pipe is much higher than inside.","Condensation, because the vapor releases heat to the cooling pipe so it returns to liquid.","Sublimation, because the vapor gas changes directly into mineral deposits on the pipe wall.","Heat radiation, because the vapor emits heat light without touching the pipe wall."]],
+["If the water content in biodiesel is still high when used in a vehicle engine, the physical harm that occurs is...",["The engine's combustion temperature drops drastically and triggers rust on the metal parts of the combustion chamber.","Vehicle tire pressure rises sharply because water vapor escapes through the exhaust.","The density of the fuel decreases so the vehicle's tank swells quickly.","The fuel's viscosity disappears completely so the engine spins past its maximum limit.","The boiling point of engine oil rises drastically so the radiator cooling system stops working."]]]};
+const QB={};for(const r in QUESTIONS){QB[r]={};QUESTIONS[r].forEach((x,i)=>{const e=ENQ[r][i];QB[r][i]={q:[x[0],e[0]],o:x[1].map((o,k)=>[o,e[1][k]]),a:x[2]}})}
+const PRE=[{q:['Jika suhu reaksi dinaikkan, laju reaksi umumnya...','When reaction temperature rises, the rate generally...'],o:[['Meningkat','Increases'],['Menurun','Decreases'],['Tetap','Stays the same'],['Berhenti','Stops'],['Tidak bisa ditentukan','Cannot be determined']],a:0},
+{q:['Katalis mempercepat reaksi dengan cara...','A catalyst speeds up a reaction by...'],o:[['Menaikkan suhu','Raising temperature'],['Menurunkan energi aktivasi','Lowering activation energy'],['Menambah konsentrasi','Adding concentration'],['Menambah tekanan','Adding pressure'],['Mengubah produk','Changing the product']],a:1},
+{q:['Titik didih metanol sekitar...','Methanol boils at about...'],o:[['40°C','40°C'],['64,7°C','64.7°C'],['78°C','78°C'],['100°C','100°C'],['200°C','200°C']],a:1}];
+const PPE=[['Safety Helmet','Safety Helmet'],['Safety Goggles','Safety Goggles'],['Chemical Mask (Duckbill)','Chemical Mask (Duckbill)'],['Safety Vest','Safety Vest'],['Safety Gloves','Safety Gloves']];
+const MAXSCORE=420;
+// ===== UTIL =====
+function toast(s){const e=$('toast');e.textContent=s;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
+function sfx(f=660,d=.12,ty='sine'){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=ty;o.frequency.value=f;g.gain.value=.15*vol;g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}
+function startMusic(){if(!audioCtx||musicTimer)return;const sc=[220,261.6,293.7,329.6,392,440,392,329.6];let i=0;musicTimer=setInterval(()=>{if(musicOn&&!(gameState&&gameState.paused)){sfx(sc[i%8]*(i%16<8?1:1.5),.7,'triangle')}i++},520)}
+function speak(s){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.replace(/<[^>]+>/g,''));u.lang=lang?'en-US':'id-ID';u.rate=.9;u.volume=vol;speechSynthesis.speak(u)}
+function show(id,on=true){$(id).classList.toggle('on',on)}
+function tex(txt,w=256,h=64,col='#fff',bg='rgba(0,0,0,.65)'){const k=[txt,w,h,col,bg].join('|');
+ if(!TC[k]){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=col;x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2);TC[k]=new THREE.CanvasTexture(c);TC[k].colorSpace=THREE.SRGBColorSpace}return TC[k]}
+function sprite(txt,w=256,h=64,col='#fff',bg='rgba(0,0,0,.65)'){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(txt,w,h,col,bg),transparent:true}));s.scale.set(w/32,h/32,1);return s}
+const PZ=16,worldG=new THREE.Group(),shellG=new THREE.Group(),GL_CACHE={};
+function shrinkTex(t,max){const im=t&&t.image;if(!im||!(im.width>max||im.height>max))return;const k=max/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+ try{c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();t.image=c;t.needsUpdate=true}catch(e){}}
+function shrinkModel(sc,max){const seen=new Set();sc.traverse(c=>{if(!c.isMesh)return;(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(!m)return;['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'].forEach(k=>{const t=m[k];if(t&&!seen.has(t)){seen.add(t);shrinkTex(t,max)}})})})}
+function loadG(p){return GL_CACHE[p]||(GL_CACHE[p]=new Promise((ok,no)=>loader.load(p,gl=>{console.log('Model dimuat:',p);shrinkModel(gl.scene,/apd_|biodiesel_|conveyor|glass_cabinet/.test(p)?512:1024);gl.scene.traverse(c=>{if(c.isMesh)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(m&&m.map){m.map.anisotropy=4;m.map.needsUpdate=true}})});ok(gl)},undefined,e=>{console.warn('Gagal memuat',p,e);no(e)})))}
+function preloadModels(){if(MeshoptDecoder)MeshoptDecoder.ready.then(()=>console.log('MeshoptDecoder OK')).catch(e=>console.error('MeshoptDecoder error:',e));['avatar_1','avatar_2','avatar_3','avatar_4','pak_bima'].forEach(n=>loadG(`./models/${n}.glb`).catch(()=>{}));['apd_helmet','apd_vest','apd_goggles','apd_mask','apd_glove','apd_headphone','apd_boots','glass_cabinet',...MACH,'conveyor_belt','biodiesel_drum','biodiesel_ibc'].forEach(n=>loadG(`./models/${n}.glb`).catch(()=>{}))}
+// ===== KARAKTER =====
+const GC={},MCc={},MM={},TC={};
+const MC=(c,r=.6)=>{const k=c+'_'+r;return MCc[k]||(MCc[k]=new THREE.MeshStandardMaterial({color:c,roughness:r}))};
+const GEO=(k,f)=>GC[k]||(GC[k]=f());
+const mk=(g,m,x=0,y=0,z=0,sc)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);if(sc)o.scale.set(...sc);return o};
+const DS=THREE.DoubleSide,MY=MC(0xffd400,.35),MD=MC(0x2b2f36,.7),MG=MC(0x7f8c8d,.5),MR=MC(0xc0392b,.6),MBR=MC(0x5a3a1a,.7),MSTL=MC(0xb8c0c8,.3),
+ MO=new THREE.MeshStandardMaterial({color:0xff7a00,roughness:.6,side:DS}),MH=new THREE.MeshStandardMaterial({color:0x1a3a4a,roughness:.8,side:DS}),
+ MLENS=new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.35,side:DS}),MREF=new THREE.MeshStandardMaterial({color:0xe8e8d0,emissive:0xffe600,emissiveIntensity:.8});
+const MINV=new THREE.MeshBasicMaterial({visible:false}),IOTM=new THREE.MeshStandardMaterial({color:0x0e7490,emissive:0x22d3ee,emissiveIntensity:1}),MACH=['degumming_centrifuge','reactor_tank','washing_column','vacuum_dryer','filter_housing'];
+const MSTEEL=new THREE.MeshStandardMaterial({color:0xaab4be,metalness:.8,roughness:.3}),MVALVE=new THREE.MeshStandardMaterial({color:0xdd2222}),IM={};
+function tinted(m,col){const k=m.uuid+'_'+col;if(!MM[k]){const c=m.clone();c.map=null;c.side=THREE.DoubleSide;c.color.set(col);MM[k]=c}return MM[k]}
+function box(w,h,d,c,x,y,z,r=.6){const m=new THREE.Mesh(GEO(`b${w},${h},${d}`,()=>new THREE.BoxGeometry(w,h,d)),MC(c,r));m.position.set(x,y,z);return m}
+function cyl(rt,rb,h,c,x,y,z){const m=new THREE.Mesh(GEO(`c${rt},${rb},${h}`,()=>new THREE.CylinderGeometry(rt,rb,h,14)),MC(c));m.position.set(x,y,z);return m}
+function ball(r,c,x,y,z,sc=[1,1,1]){const m=new THREE.Mesh(GEO(`s${r}`,()=>new THREE.SphereGeometry(r,16,12)),MC(c));m.position.set(x,y,z);m.scale.set(...sc);return m}
+function fallbackBody(c){const g=new THREE.Group();g.add(cyl(.22,.24,.7,c.uni,0,1.15,0),cyl(.09,.09,.8,0x2c3e50,-.12,.4,0),cyl(.09,.09,.8,0x2c3e50,.12,.4,0),cyl(.07,.07,.65,c.uni,-.33,1.12,0),cyl(.07,.07,.65,c.uni,.33,1.12,0),ball(.2,0xe0b090,0,1.62,0),ball(.06,0xe0b090,-.33,.76,0),ball(.06,0xe0b090,.33,.76,0));g.userData.fb=1;return g}
+const SKIN=0xe0ac69,KEEP=/eye|brow|lash|mouth|teeth/i,SKINB=/head|neck|hand|finger|thumb|index|middle|ring|pinky/i;
+function splitGeo(geo,skel){if(geo.userData.split)return;geo.userData.split=1;const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;if(!si||!geo.index)return;
+ const sk=new Uint8Array(si.count);for(let v=0;v<si.count;v++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(v,k);if(w>bw){bw=w;bi=si.getComponent(v,k)}}const b=skel.bones[bi];sk[v]=b&&SKINB.test(b.name)?1:0}
+ const ix=geo.index.array,A=[],B=[];for(let t=0;t<ix.length;t+=3){(sk[ix[t]]+sk[ix[t+1]]+sk[ix[t+2]]>=2?A:B).push(ix[t],ix[t+1],ix[t+2])}
+ geo.index.array.set(A.concat(B));geo.index.needsUpdate=true;geo.clearGroups();geo.addGroup(0,A.length,0);geo.addGroup(A.length,B.length,1);geo.userData.splitOK=A.length>0&&B.length>0}
+function fixModel(root,col,skin){root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(col==null)return;
+ const ms=Array.isArray(o.material)?o.material:[o.material];
+ if(ms.length>1){o.material=ms.map(m=>KEEP.test((m.name||'')+o.name)?m:tinted(m,/skin|head|face|hand/i.test(m.name||'')?SKIN:col));return}
+ const m=ms[0];if(KEEP.test((m.name||'')+o.name))return;
+ if(o.isSkinnedMesh&&skin){splitGeo(o.geometry,o.skeleton);o.material=o.geometry.userData.splitOK?[tinted(m,SKIN),tinted(m,col)]:tinted(m,col)}else o.material=tinted(m,col)})}
+const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_v=new THREE.Vector3(),AXX=new THREE.Vector3(1,0,0);
+function dropArm(b){const ch=b.children.find(c=>c.isBone);if(!ch)return;b.updateWorldMatrix(true,true);const a=new THREE.Vector3(),c=new THREE.Vector3();b.getWorldPosition(a);ch.getWorldPosition(c);const d=c.sub(a).normalize();if(d.y<-.6)return;
+ const tg=new THREE.Vector3(Math.sign(d.x||1)*.34,-.94,0).normalize(),q=new THREE.Quaternion().setFromUnitVectors(d,tg),pq=new THREE.Quaternion(),bq=new THREE.Quaternion();b.parent.getWorldQuaternion(pq);b.getWorldQuaternion(bq);
+ b.quaternion.copy(pq.clone().invert().multiply(q.multiply(bq)));b.updateWorldMatrix(false,true)}
+function buildRig(bs){const fb=(ks,l)=>bs.find(b=>{const n=b.name.toLowerCase().replace(/mixamorig/g,'').replace(/[^a-z]/g,'');return ks.some(k=>l?(n===k+'l'||n===k+'left'||n==='left'+k):(n===k+'r'||n===k+'right'||n==='right'+k))});
+ const rg={ua:[fb(['upperarm','arm'],1),fb(['upperarm','arm'],0)],th:[fb(['thigh','upleg'],1),fb(['thigh','upleg'],0)],kn:[fb(['calf','lowerleg','leg'],1),fb(['calf','lowerleg','leg'],0)],hand:[fb(['hand'],1),fb(['hand'],0)],foot:[fb(['foot'],1),fb(['foot'],0)]};
+ rg.ua.forEach(b=>{if(b)dropArm(b)});[...rg.ua,...rg.th,...rg.kn].forEach(b=>{if(!b)return;b.updateWorldMatrix(true,false);const r=new THREE.Quaternion();b.parent.getWorldQuaternion(r);b.userData.rel=r;b.userData.base=b.quaternion.clone()});return rg}
+function swing(b,ang){if(!b)return;_qa.setFromAxisAngle(AXX,ang);_qb.copy(b.userData.rel).invert().multiply(_qa).multiply(b.userData.rel).multiply(b.userData.base);b.quaternion.copy(_qb)}
+function animChar(m,dt){const u=m.userData,rg=u.rig,p=m.position;if(!u.lp)u.lp=p.clone();const sp=Math.hypot(p.x-u.lp.x,p.z-u.lp.z)/Math.max(dt,.001);u.lp.copy(p);
+ u.amp=(u.amp||0)+(Math.min(1,sp/4)-(u.amp||0))*Math.min(1,dt*10);u.ph=(u.ph||0)+dt*(2+sp*1.3);const a=Math.sin(u.ph)*.6*u.amp,base=m.children[0];
+ if(base){if(u.by===undefined)u.by=base.position.y;const limbs=rg&&(rg.th[0]||rg.ua[0]);base.position.y=u.by+Math.abs(Math.sin(u.ph))*(limbs?.02:.03)*u.amp;base.rotation.z=0;base.rotation.x=limbs?0:.04*u.amp}
+ if(!rg)return;swing(rg.ua[0],-a);swing(rg.ua[1],a);swing(rg.th[0],a);swing(rg.th[1],-a);swing(rg.kn[0],Math.max(0,a)*1.1);swing(rg.kn[1],Math.max(0,-a)*1.1);
+ if(u.follow)u.follow.forEach(f=>{if(!f.bone)return;f.bone.getWorldPosition(_v);m.worldToLocal(_v);f.part.position.set(_v.x,f.boot?Math.max(0,_v.y-.09):_v.y-.03,_v.z)})}
+function normalizeHeight(m){m.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(m);const h=b.getSize(new THREE.Vector3()).y;
+ m.scale.setScalar(1.8/(h||.01));m.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(m);const ct=b.getCenter(new THREE.Vector3());m.position.set(-ct.x,-b.min.y,-ct.z)}
+const HEAD={};
+function headInfo(base,key){if(HEAD[key])return HEAD[key];const vs=new THREE.Vector3(),pts=[];let top=0;base.updateMatrixWorld(true);
+ base.traverse(o=>{if(!o.isMesh)return;const pa=o.geometry.attributes.position,st=Math.max(1,Math.floor(pa.count/4000));for(let i=0;i<pa.count;i+=st){if(typeof o.getVertexPosition==='function')o.getVertexPosition(i,vs);else vs.fromBufferAttribute(pa,i);vs.applyMatrix4(o.matrixWorld);pts.push(vs.x,vs.y,vs.z);if(vs.y>top)top=vs.y}});
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=3)if(pts[i+1]>top-.2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);z0=Math.min(z0,pts[i+2]);z1=Math.max(z1,pts[i+2])}
+ return HEAD[key]={top,cx:(x0+x1)/2,cz:(z0+z1)/2,r:Math.max(.08,Math.max(x1-x0,z1-z0)/2)}}
+async function addHelmet(g,col,hd){let h=null;
+ try{const gl=await loadG('./models/apd_helmet.glb');h=skClone(gl.scene);h.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.material=tinted(o.material,col)}});
+  const b=new THREE.Box3().setFromObject(h),sz=b.getSize(new THREE.Vector3());h.scale.setScalar(hd.r*2.4/Math.max(sz.x,sz.z,.01));
+  const b2=new THREE.Box3().setFromObject(h),ct=b2.getCenter(new THREE.Vector3()),hh=b2.max.y-b2.min.y;h.position.set(hd.cx-ct.x,hd.top-hh*.7-b2.min.y,hd.cz-ct.z)}
+ catch(e){const sc=hd.r*1.25/.25;h=new THREE.Group();h.add(mk(GEO('hD',()=>new THREE.LatheGeometry(V2([[.001,.2],[.1,.19],[.18,.14],[.23,.06],[.25,0]]),24)),MC(col,.35)),mk(GEO('hBr',()=>new THREE.CylinderGeometry(.34,.26,.03,24,1,false,-1,2)),MC(col,.35),0,-.015,0));h.scale.setScalar(sc);h.position.set(hd.cx,hd.top-.19*sc,hd.cz)}
+ g.add(h)}
+async function buildChar(c){
+ const g=new THREE.Group();let base=null,hd=null;
+ try{const gl=await loadG(`./models/${c.f}.glb`);base=skClone(gl.scene);fixModel(base,null); // tekstur/material asli tidak diubah
+  const bones=[];base.traverse(o=>{if(o.isBone)bones.push(o)});normalizeHeight(base);base.updateMatrixWorld(true);g.userData.rig=buildRig(bones);hd=headInfo(base,c.f)}
+ catch(e){console.warn('GLB gagal dimuat:',c.f,e);base=fallbackBody({uni:c.uni||0x7ec8f0});hd={top:1.82,cx:0,cz:0,r:.2}}
+ g.add(base);if(c.apd){await makePPE(g,c.helm,hd);g.userData.ppeBody.forEach(o=>o.visible=true)}
+ g.userData.hd=hd;g.userData.cfg=c;return g}
+const PPE_ANCH=[[0,1.66,0],[0,1.64,0],[0,1.54,0],[0,1.64,0],[0,1.26,0],[0,0,0],[0,0,0]],V2=a=>a.map(p=>new THREE.Vector2(p[0],p[1])),rotX=(o,a)=>{o.rotation.x=a;return o},rotY=(o,a)=>{o.rotation.y=a;return o};
+function ppeItem(i){const g=new THREE.Group(),A=(...o)=>o.forEach(x=>g.add(x));g.userData.parts=[];
+ if(i===0){A(mk(GEO('hD',()=>new THREE.LatheGeometry(V2([[.001,.2],[.1,.19],[.18,.14],[.23,.06],[.25,0]]),24)),MY),mk(GEO('hBr',()=>new THREE.CylinderGeometry(.34,.26,.03,24,1,false,-1,2)),MY,0,-.015,0),
+  rotX(mk(GEO('hRim',()=>new THREE.TorusGeometry(.25,.012,6,24)),MY),Math.PI/2),
+  mk(GEO('hStrap',()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-.19,-.02,0),new THREE.Vector3(-.15,-.15,.04),new THREE.Vector3(0,-.2,.07),new THREE.Vector3(.15,-.15,.04),new THREE.Vector3(.19,-.02,0)]),16,.006,6)),MD))}
+ else if(i===1){[-1,1].forEach(s=>A(mk(GEO('gF',()=>new THREE.TorusGeometry(.052,.009,8,18)),MD,s*.07,0,.19),mk(GEO('gL',()=>new THREE.SphereGeometry(.05,12,8)),MLENS,s*.07,0,.19,[1,1,.35])));
+  A(mk(GEO('gBr',()=>new THREE.BoxGeometry(.04,.012,.012)),MD,0,0,.2),rotX(mk(GEO('gS',()=>new THREE.TorusGeometry(.2,.01,6,28)),MD,0,0,-.005,[1,1.08,1]),Math.PI/2))}
+ else if(i===2){A(mk(GEO('mB',()=>new THREE.SphereGeometry(.11,16,12)),MG,0,0,.17,[1.25,.85,.8]));
+  [-1,1].forEach(s=>A(rotX(mk(GEO('mFc',()=>new THREE.CylinderGeometry(.04,.04,.07,14)),MD,s*.1,-.02,.24),Math.PI/2),mk(GEO('mCap',()=>new THREE.SphereGeometry(.035,10,8)),MR,s*.1,-.02,.285)));
+  A(rotX(mk(GEO('mS',()=>new THREE.TorusGeometry(.2,.008,6,28)),MD,0,.02,-.005,[1,1.05,1]),Math.PI/2))}
+ else if(i===3){[-1,1].forEach(s=>A(mk(GEO('eC',()=>new THREE.SphereGeometry(.075,14,10)),MR,s*.26,0,0,[.65,1,1.05]),rotY(mk(GEO('eP',()=>new THREE.TorusGeometry(.065,.02,8,14)),MD,s*.23,0,0),Math.PI/2)));
+  A(mk(GEO('eH',()=>new THREE.TorusGeometry(.27,.012,8,32,Math.PI)),MD,0,-.02,0))}
+ else if(i===4){const vg=GEO('vE',()=>{const sh=new THREE.Shape();[[-.24,-.26],[-.25,.16],[-.15,.26],[-.06,.26],[0,.1],[.06,.26],[.15,.26],[.25,.16],[.24,-.26]].forEach((p,k)=>k?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));return new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:false})}),
+   hs=GEO('vS',()=>new THREE.BoxGeometry(.5,.035,.06)),vs=GEO('vV',()=>new THREE.BoxGeometry(.04,.22,.06));
+  A(mk(vg,MO,0,0,.11),mk(vg,MO,0,0,-.15));[.13,-.13].forEach(z=>[-.12,0].forEach(y=>A(mk(hs,MREF,0,y,z))));[-.12,.12].forEach(x=>A(mk(vs,MREF,x,.12,.13)))}
+ else if(i===5){for(let k=0;k<2;k++){const pt=new THREE.Group();pt.add(mk(GEO('gG',()=>new THREE.LatheGeometry(V2([[.001,.09],[.05,.085],[.06,.03],[.065,-.03],[.055,-.09],[.03,-.13],[.001,-.14]]),16)),MD),rotX(mk(GEO('gC',()=>new THREE.TorusGeometry(.056,.015,8,16)),MO,0,.075,0),Math.PI/2));pt.position.set(k?.37:-.37,.82,0);g.add(pt);g.userData.parts.push(pt)}}
+ else{for(let k=0;k<2;k++){const pt=new THREE.Group();pt.add(mk(GEO('bS',()=>new THREE.CylinderGeometry(.075,.085,.28,16)),MBR,0,.14,0),mk(GEO('bSo',()=>new THREE.BoxGeometry(.15,.05,.34)),MD,0,.01,.04),mk(GEO('bT',()=>new THREE.SphereGeometry(.075,12,8)),MSTL,0,.05,.15,[1,.8,1.15]));pt.position.set(k?.12:-.12,0,0);g.add(pt);g.userData.parts.push(pt)}}
+ return g}
+function placeBottom(o,y){o.updateMatrixWorld(true);_bx.setFromObject(o);o.position.y+=y-_bx.min.y}
+function placeTop(o,y){o.updateMatrixWorld(true);_bx.setFromObject(o);o.position.y+=y-_bx.max.y}
+function heightOf(o){o.updateMatrixWorld(true);_bx.setFromObject(o);return _bx.max.y-_bx.min.y}
+const APD_F={vest:'apd_vest',helmet:'apd_helmet',goggles:'apd_goggles',mask:'apd_mask',glove:'apd_glove',headphone:'apd_headphone',boots:'apd_boots'};
+const MLENS2=new THREE.MeshBasicMaterial({color:0xe0f2fe,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false});
+function fitDepth(o,d){o.updateMatrixWorld(true);_bx.setFromObject(o);const z=_bx.max.z-_bx.min.z;if(z>.001)o.scale.z=d/z}
+function lensLike(c){const ms=Array.isArray(c.material)?c.material:[c.material];if(/frame|strap|band|rubber|nose|bridge/i.test(c.name||''))return false;if(ms.some(m=>/lens|glass|visor|shield/i.test((m.name||'')+(c.name||''))||m.transparent))return true;
+ c.geometry.computeBoundingBox();const sz=c.geometry.boundingBox.getSize(new THREE.Vector3()),a=[sz.x,sz.y,sz.z].sort((p,q)=>p-q);return a[2]>0&&a[0]<.35*a[2]&&a[1]>.5*a[2]}
+async function apdModel(key,size,center=false,byW=false){try{const gl=await loadG(`./models/${APD_F[key]}.glb`);const o=skClone(gl.scene);
+  const meshes=[];o.traverse(c=>{if(c.isMesh){c.frustumCulled=false;c.castShadow=true;meshes.push(c)}});
+  if(key==='goggles'){const fl=meshes.map(lensLike);if(!(fl.length>1&&fl.every(Boolean)))meshes.forEach((c,i)=>{if(fl[i])c.material=Array.isArray(c.material)?c.material.map(()=>MLENS2):MLENS2})}
+  const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());o.scale.setScalar(size/(byW?Math.max(sz.x,.001):Math.max(sz.x,sz.y,sz.z,.001)));
+  const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(new THREE.Vector3());o.position.set(-c.x,center?-c.y:-b2.min.y,-c.z);const w=new THREE.Group();w.add(o);return w}catch(e){return null}}
+async function apdOr(key,size,idx){const m=await apdModel(key,size);if(m)return m;const f=ppeItem(idx),w=new THREE.Group();f.userData.parts.forEach((pt,k)=>pt.position.set(k?.1:-.1,0,0));f.scale.setScalar(size/.5);w.add(f);return w}
+function domeHelmet(col,hd){const sc=hd.r*1.25/.25,h=new THREE.Group();h.add(mk(GEO('hD',()=>new THREE.LatheGeometry(V2([[.001,.2],[.1,.19],[.18,.14],[.23,.06],[.25,0]]),24)),MC(col,.35)),mk(GEO('hBr',()=>new THREE.CylinderGeometry(.34,.26,.03,24,1,false,-1,2)),MC(col,.35),0,-.015,0));h.scale.setScalar(sc);h.position.set(hd.cx,hd.top-.19*sc,hd.cz);return h}
+async function makePPE(g,hc=0xffd400,hd0){const arr=[];g.userData.ppeBody=arr;g.userData.follow=[];const rg=g.userData.rig,hd=hd0||g.userData.hd||{top:1.82,cx:0,cz:0,r:.2};
+ const add=o=>{o.visible=false;g.add(o);arr.push(o)};let o;
+ o=await apdModel('helmet',.29,true,true);if(o){fitDepth(o,.31);o.traverse(c=>{if(c.isMesh){c.material=Array.isArray(c.material)?c.material.map(mm=>tinted(mm,hc)):tinted(c.material,hc);(Array.isArray(c.material)?c.material:[c.material]).forEach(mm=>{mm.polygonOffset=true;mm.polygonOffsetFactor=-1;mm.polygonOffsetUnits=-1})}});o.position.set(hd.cx,1.72,hd.cz+.015)}else o=domeHelmet(hc,hd);add(o);
+ o=await apdModel('goggles',.19,true,true);if(o){fitDepth(o,.19);o.position.set(hd.cx,1.63,hd.cz+.065)}else{o=ppeItem(1);o.position.set(...PPE_ANCH[1])}add(o);
+ o=await apdModel('mask',.17,true,true);if(o){fitDepth(o,.17);o.position.set(hd.cx,1.56,hd.cz+.065)}else{o=ppeItem(2);o.position.set(...PPE_ANCH[2])}add(o);
+ if(!(g.userData.cfg&&g.userData.cfg.id==='bima')){o=await apdModel('vest',.40,true,true);if(o){o.scale.z=1.3;o.position.set(0,1.25,0)}else{o=ppeItem(4);o.position.set(...PPE_ANCH[4])}add(o)}
+ const g1=await apdModel('glove',.19,true);
+ if(g1){for(let k=0;k<2;k++){const w=k?await apdModel('glove',.19,true):g1;if(k)w.scale.x=-1;let sx=k?.36:-.36;w.position.set(sx,.86,.02);w.rotation.set(.1,0,Math.sign(sx)*.45);add(w);g.userData.follow.push({part:w,boot:false,bone:rg&&rg.hand[k]})}}
+ else{const f=ppeItem(5);add(f);f.userData.parts.forEach((pt,k)=>g.userData.follow.push({part:pt,boot:false,bone:rg&&rg.hand[k]}))}}
+// ===== PORTRAIT =====
+
+const MGLASS=new THREE.MeshStandardMaterial({color:0x9fd8ff,transparent:true,opacity:.25,roughness:.1,side:THREE.DoubleSide,depthWrite:false}),MFRAME=new THREE.MeshStandardMaterial({color:0x5b6770,roughness:.4,metalness:.5});
+let ctxLost=false,frameN=0,mainL=null,mainR=null,mainOpen=0,LIM=53,cvMesh=null,doorL=null,doorR=null,doorOpen=0,guideArrow=null;const cabinets=[],_bx=new THREE.Box3();
+const PORT={};let previewing=false,stage=null,prevBg=null,prevFog=null;
+function buildStage(){stage=new THREE.Group();
+ const fl=new THREE.Mesh(new THREE.CircleGeometry(30,48),MC(0x334155,.8));fl.rotation.x=-Math.PI/2;fl.position.y=-.06;stage.add(fl);
+ const pd=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.35,.1,40),new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:.4,metalness:.3}));pd.position.y=-.03;stage.add(pd);
+ const rg=new THREE.Mesh(new THREE.TorusGeometry(1.28,.03,8,48),new THREE.MeshBasicMaterial({color:0x2fd0c0}));rg.rotation.x=Math.PI/2;rg.position.y=.03;stage.add(rg);
+ const wl=new THREE.Mesh(new THREE.CylinderGeometry(28,28,12,40,1,true,Math.PI*.6,Math.PI*.8),new THREE.MeshStandardMaterial({color:0x475569,side:THREE.DoubleSide}));wl.position.y=6;stage.add(wl);
+ stage.visible=false;scene.add(stage)}
+function setPreview(on){previewing=on;if(stage)stage.visible=on;worldG.visible=!on;
+ if(on){prevBg=scene.background;prevFog=scene.fog;scene.background=new THREE.Color(0x1e293b);scene.fog=null;camera.fov=40;renderer.setClearColor(0x1e293b,1);if(!avModel)toast(lang?'Loading avatar...':'Memuat avatar...')}
+ else{if(prevBg)scene.background=prevBg;scene.fog=prevFog;camera.fov=60}
+ placeAvatar();camera.updateProjectionMatrix()}
+function opCfg(i){return Object.assign({},AV[i%4],{id:'op'+i,helm:0xff8c00,apd:1})}
+function pimg(img,id){if(!img)return;img.dataset.pid=id;if(PORT[id])img.src=PORT[id]}
+function refreshPortraits(){document.querySelectorAll('img[data-pid]').forEach(i=>{if(PORT[i.dataset.pid])i.src=PORT[i.dataset.pid]})}
+// Potret = ilustrasi SVG ringan (tanpa WebGL tambahan)
+function svgPortrait(c){const hx=n=>'#'+n.toString(16).padStart(6,'0'),u=hx(c.uni),sk='#e0b090',hr='#2b1d14';
+ let b='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b5b7a"/><stop offset="1" stop-color="#10283a"/></linearGradient></defs><rect width="128" height="128" rx="14" fill="url(#g)"/>';
+ b+=`<path d="M14 128c0-30 22-44 50-44s50 14 50 44z" fill="${u}"/>`;
+ if(c.vest)b+='<path d="M38 128l9-42 17 14 17-14 9 42z" fill="#2f6fb5"/>';
+ b+=`<rect x="55" y="70" width="18" height="18" rx="6" fill="${sk}"/>`;
+ if(c.hijab)b+='<path d="M28 76C22 36 38 12 64 12s42 24 36 64l-12 18H40z" fill="#1a3a4a"/>';
+ b+=`<ellipse cx="64" cy="54" rx="21" ry="25" fill="${sk}"/>`;
+ if(c.hijab)b+='<path d="M41 50c0-20 9-28 23-28s23 8 23 28c-6-12-14-16-23-16s-17 4-23 16z" fill="#1a3a4a"/>';
+ else if(c.hair==='Hair_Buns')b+=`<path d="M42 48c0-20 9-26 22-26s22 6 22 26c-6-8-14-11-22-11s-16 3-22 11z" fill="${hr}"/><ellipse cx="90" cy="60" rx="7" ry="18" fill="${hr}"/>`;
+ else if(c.hair==='Hair_Buzzed')b+='<path d="M43 46c0-18 9-22 21-22s21 4 21 22c-6-6-13-8-21-8s-15 2-21 8z" fill="#3a2a20"/>';
+ else if(c.hair)b+=`<path d="M42 50c-2-24 8-30 24-30 14 0 22 8 20 30-4-10-10-16-20-14-10 2-18 6-24 14z" fill="${hr}"/>`;
+ if(c.beard)b+=`<path d="M43 56c2 22 12 28 21 28s19-6 21-28c-4 10-12 14-21 14s-17-4-21-14z" fill="${hr}"/>`;
+ b+='<circle cx="55" cy="56" r="2.6" fill="#222"/><circle cx="73" cy="56" r="2.6" fill="#222"/><path d="M58 67q6 4 12 0" stroke="#7a3b2b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+ if(c.glasses)b+='<g fill="none" stroke="#111" stroke-width="2"><circle cx="55" cy="56" r="7"/><circle cx="73" cy="56" r="7"/><path d="M62 56h4"/></g>';
+ if(c.helm!=null)b+=`<path d="M38 46c0-22 12-30 26-30s26 8 26 30z" fill="${hx(c.helm)}" stroke="#0003"/><rect x="34" y="44" width="60" height="6" rx="3" fill="${hx(c.helm)}" stroke="#0003"/>`;
+ return 'data:image/svg+xml;utf8,'+encodeURIComponent(b+'</svg>')}
+function makePortraits(){AV.forEach(a=>PORT[a.id]=svgPortrait(a));PORT.bima=svgPortrait(GUIDE);RM.forEach((r,i)=>PORT['op'+i]=svgPortrait(opCfg(i)));refreshPortraits()}
+// ===== DUNIA =====
+function carpetTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#bdbdbd';
+ for(let i=4;i<64;i+=8)for(let j=4;j<64;j+=8){x.beginPath();x.arc(i+((j/8)%2?4:0),j,1.9,0,7);x.fill()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
+function PG(w,d,k=2){const g=new THREE.PlaneGeometry(w,d),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/k,uv.getY(i)*d/k);return g}
+function wallTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#cfd8df';x.fillRect(0,0,128,128);for(let i=0;i<128;i+=8){x.fillStyle='#b4c0ca';x.fillRect(i,0,4,128);x.fillStyle='#e9eff3';x.fillRect(i+4,0,1,128)}x.fillStyle='#8f9ba6';x.fillRect(0,60,128,6);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,1);t.colorSpace=THREE.SRGBColorSpace;return t}
+function floorTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#8a97a3';x.fillRect(0,0,256,256);x.strokeStyle='#6f7c88';x.lineWidth=3;x.strokeRect(0,0,256,256);for(let i=0;i<300;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.06})`;x.fillRect(Math.random()*256,Math.random()*256,4,4)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(27,27);t.colorSpace=THREE.SRGBColorSpace;return t}
+function stripeTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,64,64);x.fillStyle='#facc15';for(let i=-64;i<64;i+=16){x.beginPath();x.moveTo(i,64);x.lineTo(i+8,64);x.lineTo(i+72,0);x.lineTo(i+64,0);x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.colorSpace=THREE.SRGBColorSpace;return t}
+async function glbFit(file,max){const gl=await loadG(`./models/${file}.glb`);const o=skClone(gl.scene);o.traverse(c=>{if(c.isMesh){c.frustumCulled=false;c.castShadow=true;c.receiveShadow=true}});
+ const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());o.scale.setScalar(max/Math.max(sz.x,sz.y,sz.z,.001));const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(new THREE.Vector3());o.position.set(-c.x,-b2.min.y,-c.z);const w=new THREE.Group();w.add(o);w.userData.h=b2.max.y-b2.min.y;return w}
+async function loadMachine(g,i){try{const w=await glbFit(MACH[i],5.2);g.add(w);const u=g.userData;u.proc.forEach(o=>o.visible=false);u.lamp.visible=true;const h=w.userData.h;u.rotor.position.y=h+.5;u.lamp.position.y=h+1.3;u.sp.position.y=h+2.4;
+  if(i===0){g.add(cyl(1.2,1.2,3.2,0xb45309,3.8,1.6,1.2),cyl(.15,.15,3.4,0x94a3b8,2.2,1.2,1.2));g.children[g.children.length-1].rotation.z=Math.PI/2}}
+ catch(e){console.warn('Mesin .glb tidak dimuat:',MACH[i],e)}}
+function buildRoomWalls(){const WM=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.9}),H=4.5;
+ const W=(x,z,lx,lz)=>{const m=mk(GEO('rw',()=>new THREE.BoxGeometry(1,1,1)),WM,x,H/2,z,[lx,H,lz]);m.castShadow=true;m.receiveShadow=true;worldG.add(m)};
+ [-24,-8,8,24].forEach(x=>W(x,-24.5,.3,15));W(0,-32,48,.3);
+ [-20.5,-7.5,5.5].forEach(x=>W(x,-6,.3,15));W(-14,-13.5,13,.3);W(12,-13.5,13,.3);W(18.5,-12,.3,3);W(18.5,-3,.3,9)}
+function buildPipes(){const pm=MC(0x94a3b8,.35),P=(len,cx,zz)=>{const h=mk(GEO('pipeH'+len,()=>new THREE.CylinderGeometry(.2,.2,len,12)),pm,cx,3.6,zz);h.rotation.z=Math.PI/2;worldG.add(h)};
+ P(44.5,.25,-30.7);P(42.5,1.25,-11.7);const c=mk(GEO('pipeC',()=>new THREE.CylinderGeometry(.2,.2,19,12)),pm,22.5,3.6,-21.2);c.rotation.x=Math.PI/2;worldG.add(c);
+ RM.forEach((r,i)=>{const v=mk(GEO('pipeV',()=>new THREE.CylinderGeometry(.16,.16,1.6,10)),pm,r.x,3.6,(i<3?-30.7:-11.7)+.8);v.rotation.x=Math.PI/2;worldG.add(v)})}
+async function loadExtras(){
+ try{const w=await glbFit('conveyor_belt',12);w.position.set(20,0,-9);worldG.add(w);if(cvMesh)cvMesh.visible=false}catch(e){console.warn('conveyor_belt.glb tidak ada')}
+ try{for(const d of drums){const c=await glbFit('biodiesel_drum',1.0);c.position.y=-.55;d.add(c);d.material=MINV}}catch(e){console.warn('biodiesel_drum.glb tidak ada')}
+ try{for(const x of [18.5,21]){const c=await glbFit('biodiesel_ibc',1.6);c.position.set(x,.15,-3.6);worldG.add(mk(GEO('pallet',()=>new THREE.BoxGeometry(1.4,.15,1.4)),MBR,x,.075,-3.6));worldG.add(c)}}catch(e){console.warn('biodiesel_ibc.glb tidak ada')}}
+function mkMachine(r){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xc0392b,metalness:.5,roughness:.4,emissive:0x330000});const st=MSTEEL;
+ const tk=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,5,24),m);tk.position.y=2.5;g.add(tk);
+ [-1.2,1.2].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,6,8),st);p.position.set(x,3,2.4);g.add(p);const v=new THREE.Mesh(GEO('valveG',()=>new THREE.TorusGeometry(.5,.12,6,12)),MVALVE);v.position.set(x,2,2.7);g.add(v)});
+ const ro=new THREE.Mesh(new THREE.BoxGeometry(3.6,.3,.3),st);ro.position.y=5.4;g.add(ro);
+ const sp=sprite(r.n[0],256,64,'#7fffd4');sp.position.y=8.2;g.add(sp);const proc=g.children.filter(c=>c!==ro&&c!==sp),lamp=new THREE.Mesh(GEO('lampG',()=>new THREE.SphereGeometry(.45,16,12)),m);lamp.position.y=6.4;lamp.visible=false;g.add(lamp);g.userData={mat:m,rotor:ro,speed:.6,act:'machine',sp,proc,lamp};return g}
+const NV={},NE={},MP=i=>new THREE.Vector3(RM[i].x,0,RM[i].z-3);
+function nd(k,x,z){NV[k]=new THREE.Vector3(x,0,z);NE[k]=[]}function ed(a,b){NE[a].push(b);NE[b].push(a)}
+function buildNav(){nd('MD',0,27.5);nd('L1',0,20);nd('D1',0,12.5);nd('F0',0,8);nd('FW',-22,8);nd('FE',22,8);nd('AW',-22,-15);nd('AE',22,-15);
+ RM.forEach((r,i)=>{const back=i<3,lz=back?-15:8,ez=back?-17:4,sz=back?-22:-3.5,pz=back?-20:-3;nd((back?'A':'F')+i,r.x,lz);nd('E'+i,r.x+3.5,ez);nd('S'+i,r.x+3,sz);nd('W'+i,r.x-3.5,ez);nd('P'+i,r.x-3,pz)});
+ [['MD','L1'],['L1','D1'],['D1','F0'],['F0','A1'],['FW','F3'],['F3','F0'],['F0','F4'],['F4','FE'],['FW','AW'],['AW','A0'],['A0','A1'],['A1','A2'],['A2','AE']].forEach(e=>ed(...e));
+ RM.forEach((r,i)=>{const L=i<3?'A':'F';ed(L+i,'E'+i);ed('E'+i,'S'+i);ed(L+i,'W'+i);ed('W'+i,'P'+i)})}
+function route(a,b){const prev={[a]:null},q=[a];while(q.length){const c=q.shift();if(c===b)break;NE[c].forEach(n=>{if(!(n in prev)){prev[n]=c;q.push(n)}})}const r=[];for(let c=b;c!=null;c=prev[c])r.unshift(c);return r}
+function planNext(n){const o=n.role==='o';
+ if(n.stops<=0){n.goal='MD';n.final=true;n.face=null}
+ else{n.stops--;n.final=false;const opts=o?['S0','S1','S2','S3','S4']:['P0','P1','P2','P3','P4','FW','FE','AW','AE'];let k;do{k=opts[Math.floor(Math.random()*opts.length)]}while(k===n.at);
+  n.goal=k;const m=/^[SP](\d)$/.exec(k);n.face=m?MP(+m[1]):null;n.dur=o?4+Math.random()*2:2.5+Math.random()*1.5}
+ n.path=route(n.at,n.goal).slice(1)}
+function updateNPCs(dt,tm){const g=gameState;if(!g||g.mode!=='play'||g.paused)return;if(!NV.MD)buildNav();
+ crowd.forEach((m,idx)=>{const n=m.userData.npc;if(!n)return;const p=m.position;
+  if(n.st==='wait'){n.t-=dt;if(n.t<=0){p.copy(NV.MD);m.visible=true;m.rotation.set(0,Math.PI,0);n.at='MD';n.st='walk';n.stops=2+Math.floor(Math.random()*2);n.sp=2.4+Math.random()*.8;planNext(n)}return}
+  if(n.st==='work'){n.dur-=dt;m.rotation.x=Math.sin(tm*3+idx)*.08;if(n.face)m.rotation.y=Math.atan2(n.face.x-p.x,n.face.z-p.z);if(n.dur<=0){m.rotation.x=0;planNext(n);n.st='walk'}return}
+  m.rotation.x=0;const done=()=>{if(n.final){m.visible=false;n.st='wait';n.t=4+Math.random()*5}else n.st='work'};
+  if(!n.path.length){done();return}
+  const t=NV[n.path[0]],dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);
+  if(d<.25){n.at=n.path.shift();if(!n.path.length)done()}else{p.x+=dx/d*n.sp*dt;p.z+=dz/d*n.sp*dt;m.rotation.y=Math.atan2(dx,dz)}})}
+function updateDoor(dt){if(!doorL)return;let d=1e9,d2=1e9;[avModel,guideModel,...crowd].forEach(m=>{if(m&&m.visible){d=Math.min(d,Math.hypot(m.position.x,m.position.z-PZ));d2=Math.min(d2,Math.hypot(m.position.x,m.position.z-28))}});
+ doorOpen+=((d<=4.5?1:0)-doorOpen)*Math.min(1,dt*4);doorL.position.x=-(1.5+doorOpen*3.1);doorR.position.x=1.5+doorOpen*3.1;
+ mainOpen+=((d2<=4.5?1:0)-mainOpen)*Math.min(1,dt*4);if(mainL){mainL.position.x=-(1.5+mainOpen*3.1);mainR.position.x=1.5+mainOpen*3.1}}
+async function buildCabinet(x,z){const g=new THREE.Group();let W=2.5,H=2.2,D=1.5;
+ try{const gl=await loadG('./models/glass_cabinet.glb');const o=skClone(gl.scene);o.traverse(c=>{if(c.isMesh){c.frustumCulled=false;c.castShadow=true}});
+  const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),k=Math.min(4.5/Math.max(sz.y,.001),2.5/Math.max(sz.x,.001));o.scale.setScalar(k);const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(new THREE.Vector3());o.position.set(-c.x,-b2.min.y,-c.z);g.add(o);W=sz.x*k;H=sz.y*k;D=Math.max(.9,sz.z*k)}
+ catch(e){g.add(mk(GEO('cbG',()=>new THREE.BoxGeometry(1,1,1)),MGLASS,0,H/2,0,[W,H,D]),mk(GEO('cbB',()=>new THREE.BoxGeometry(1,1,1)),MFRAME,0,.05,0,[W+.2,.1,D+.2]),mk(GEO('cbT',()=>new THREE.BoxGeometry(1,1,1)),MFRAME,0,H,0,[W+.2,.1,D+.2]))}
+ const f=Math.min(1,H/4.5),yR=.86*H,Y1=.64*H,Y2=.43*H,Y3=.19*H,Wi=W*.82,Di=D*.78,xs=[-.3,0,.3],cz=(q,sz)=>Math.max(-Di/2+sz/2,Math.min(Di/2-sz/2,q*Di));
+ [Y1,Y2,Y3].forEach(y=>g.add(mk(GEO('plank',()=>new THREE.BoxGeometry(1,.05,1)),MFRAME,0,y,0,[Wi,1,Di])));
+ const rail=(y,zz)=>{const r=mk(GEO('rail',()=>new THREE.CylinderGeometry(.03,.03,1,8)),MSTEEL,0,y,zz,[1,Wi,1]);r.rotation.z=Math.PI/2;g.add(r)};
+ const hook=(xx,y,zz)=>g.add(rotY(mk(GEO('hgk',()=>new THREE.TorusGeometry(.05,.008,6,12)),MSTEEL,xx,y,zz,[f,f,f]),Math.PI/2));
+ // gantungan atas: 3 baris kedalaman x 3 kolom rompi
+ const vs=Math.min(.95*f,Wi*.3);
+ for(const q of [-.3,-.15,0]){const zz=cz(q,.15);rail(yR,zz);for(const fx of xs){hook(fx*Wi,yR-.02*f,zz);const v=await apdOr('vest',vs,4);v.position.set(fx*Wi,0,zz);placeTop(v,yR-.16*f);g.add(v)}}
+ // rak 1: digantung dengan pengait, ukuran proporsional di dalam batas kaca
+ const hookTop=Y1+.04+.45*f,items=[[.3,'glove',.36,5,0],[.3,'headphone',.38*.7,3,3],[.08,'mask',.34,2,0],[.08,'goggles',.34,1,3]];
+ [.3,.08].forEach(q=>rail(hookTop+.03,cz(q,.1)));
+ for(const [q,key,size,idx,b0] of items){const sz=Math.min(size*1.3*f,Wi*.15,Di*.42);for(let j=0;j<3;j++){const xx=(-.42+.168*(b0+j))*Wi,zz=cz(q,sz),o=await apdOr(key,sz,idx);o.position.set(xx,0,zz);placeTop(o,hookTop-.05);hook(xx,hookTop+.01,zz);g.add(o)}}
+ // rak 2: 3 helm ; rak bawah: 5 sepatu bot
+ for(const fx of xs){const sz=Math.min(.42*1.5*f,Wi*.28,Di*.55),o=await apdOr('helmet',sz,0);o.position.set(fx*Wi,0,0);placeBottom(o,Y2+.03);g.add(o)}
+ for(let j=0;j<5;j++){const sz=Math.min(.5*1.5*f,Wi*.17,Di*.55),o=await apdOr('boots',sz,6);o.position.set((-.4+.2*j)*Wi,0,0);placeBottom(o,Y3+.03);g.add(o)}
+ g.rotation.y=Math.PI/2;g.position.set(x,0,z);g.userData.act='cabinet';worldG.add(g);cabinets.push(g);if(!ppeCabinet)ppeCabinet=g}
+function buildLobby(){const Z=PZ;
+ [[-29,52],[29,52]].forEach(([cx,len])=>worldG.add(mk(GEO('pb',()=>new THREE.BoxGeometry(1,1,1)),MFRAME,cx,.5,Z,[len,1,.4]),mk(GEO('pg',()=>new THREE.BoxGeometry(1,1,1)),MGLASS,cx,2.7,Z,[len,3.4,.15]),mk(GEO('pt',()=>new THREE.BoxGeometry(1,1,1)),MFRAME,cx,4.55,Z,[len,.3,.4])));
+ [-3.2,3.2].forEach(x=>worldG.add(mk(GEO('dpost',()=>new THREE.BoxGeometry(.4,4.7,.5)),MFRAME,x,2.35,Z)));worldG.add(mk(GEO('dhead',()=>new THREE.BoxGeometry(6.8,.6,.5)),MFRAME,0,4.4,Z));
+ const leaf=()=>{const g=new THREE.Group();g.add(mk(GEO('dleaf',()=>new THREE.BoxGeometry(3,3.6,.08)),MGLASS),mk(GEO('dlt',()=>new THREE.BoxGeometry(3,.12,.1)),MFRAME,0,1.8,0),mk(GEO('dlb',()=>new THREE.BoxGeometry(3,.12,.1)),MFRAME,0,-1.8,0));return g};
+ doorL=leaf();doorR=leaf();doorL.position.set(-1.5,2.0,Z+.28);doorR.position.set(1.5,2.0,Z+.28);worldG.add(doorL,doorR);
+ const LW=MC(0xf8fafc,.9),bw=(x,y,z,sx,sy,sz)=>{const m=mk(GEO('lw',()=>new THREE.BoxGeometry(1,1,1)),LW,x,y,z,[sx,sy,sz]);m.castShadow=true;worldG.add(m)};
+ bw(-10,5,22,.4,10,12);bw(10,5,22,.4,10,12);bw(-6.5,5,28,7,10,.4);bw(6.5,5,28,7,10,.4);bw(0,7.35,28,6,5.3,.4);
+ [-3.2,3.2].forEach(x=>worldG.add(mk(GEO('dpost',()=>new THREE.BoxGeometry(.4,4.7,.5)),MFRAME,x,2.35,28)));
+ mainL=leaf();mainR=leaf();mainL.position.set(-1.5,2.0,27.72);mainR.position.set(1.5,2.0,27.72);worldG.add(mainL,mainR);{const ex=sprite('EXIT / ENTRY',256,64,'#ffd84a');ex.position.set(0,5.6,27.6);worldG.add(ex)}
+ [19.8,22.4,25].forEach(z=>buildCabinet(-9.2,z));
+ guideArrow=mk(GEO('arrowG',()=>new THREE.ConeGeometry(.5,1.2,12)),new THREE.MeshStandardMaterial({color:0xffd84a,emissive:0xffb800,emissiveIntensity:1}));guideArrow.rotation.x=Math.PI;guideArrow.visible=false;worldG.add(guideArrow)}
+function nextRoom(){return gameState.rooms.findIndex(r=>!r.done)}
+function nearestNode(p){let b=null,bd=1e9;for(const k in NV){const d=Math.hypot(NV[k].x-p.x,NV[k].z-p.z);if(d<bd){bd=d;b=k}}return b}
+function guideTo(ri){const g=gameState;if(!g||!guideModel||ri==null)return;if(!NV.MD)buildNav();const goal=ri<0?'L1':(ri<3?'A':'F')+ri,pts=route(nearestNode(guideModel.position),goal).map(k=>NV[k].clone());if(ri<0)pts.push(new THREE.Vector3(5,0,21));g.guide={path:pts,i:0,ri,idle:false}}
+function moveGuide(dt,tm){const gd=gameState&&gameState.guide;if(!gd||!guideModel){if(guideArrow)guideArrow.visible=false;return}const p=guideModel.position;
+ if(!gd.idle){const t=gd.path[gd.i],dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);if(d<.3){gd.i++;if(gd.i>=gd.path.length)gd.idle=true}else{p.x+=dx/d*4.5*dt;p.z+=dz/d*4.5*dt;guideModel.rotation.y=Math.atan2(dx,dz)}}
+ else if(avModel){const dx=avModel.position.x-p.x,dz=avModel.position.z-p.z;if(Math.hypot(dx,dz)>1)guideModel.rotation.y=Math.atan2(dx,dz)}
+ const show=gd.ri>=0&&!gameState.rooms[gd.ri].started;guideArrow.visible=show;if(show){const t=gd.path[gd.path.length-1];guideArrow.position.set(t.x,3.4+Math.sin(tm*4)*.25,t.z+1.5)}}
+function buildWorld(){
+ scene.background=new THREE.Color(0x9fb4c4);scene.fog=new THREE.Fog(0x9fb4c4,60,150);worldG.add(shellG);
+ scene.add(new THREE.HemisphereLight(0xdfeaff,0x5b6470,1.25));const dl=new THREE.DirectionalLight(0xfff1dc,1.6);dl.position.set(30,48,20);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);const sc=dl.shadow.camera;sc.left=-64;sc.right=64;sc.top=64;sc.bottom=-64;sc.near=1;sc.far=140;dl.shadow.bias=-.0006;dl.shadow.radius=3;scene.add(dl);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshStandardMaterial({map:floorTex(),roughness:.85,metalness:0}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;worldG.add(fl);
+ const wm=new THREE.MeshStandardMaterial({color:0xc8d2da,roughness:.75,map:wallTex()});
+ [[0,5,-55,110,10,1],[0,5,55,110,10,1],[-55,5,0,1,10,110],[55,5,0,1,10,110]].forEach(w=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w[3],w[4],w[5]),wm);m.position.set(w[0],w[1],w[2]);shellG.add(m)});
+ const wn=new THREE.MeshStandardMaterial({color:0x9fe0ff,emissive:0xbfeaff,emissiveIntensity:1.3,transparent:true,opacity:.85});
+ for(let i=-40;i<=40;i+=20){[-54.4,54.4].forEach(x=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.3,3.5,10),wn);w.position.set(x,6,i);shellG.add(w)})}
+ const wr=new THREE.Group(),arch=new THREE.Mesh(new THREE.CylinderGeometry(55,55,110,32,1,true,0,Math.PI),new THREE.MeshStandardMaterial({color:0xb9c6d2,side:THREE.DoubleSide}));arch.rotation.x=Math.PI/2;wr.add(arch);wr.rotation.z=Math.PI/2;const wp=new THREE.Group();wp.add(wr);wp.scale.y=.3;wp.position.y=10;shellG.add(wp);
+ const tc=new THREE.CatmullRomCurve3(Array.from({length:21},(_,k)=>{const a=Math.PI*k/20;return new THREE.Vector3(-Math.cos(a)*54.5,10+Math.sin(a)*16,0)})),tg=GEO('truss',()=>new THREE.TubeGeometry(tc,48,.35,6)),tm2=MC(0x3b4650,.5);
+ for(let z=-50;z<=50;z+=10)shellG.add(mk(tg,tm2,0,0,z));
+ const shM=new THREE.MeshBasicMaterial({color:0xfff3cf,transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),shG=GEO('shaft',()=>new THREE.PlaneGeometry(9,16));
+ for(let z=-30;z<=30;z+=20)[-1,1].forEach(sd=>{const sh=mk(shG,shM,sd*50,8,z);sh.rotation.y=Math.PI/2;shellG.add(sh)});
+ const led=new THREE.MeshBasicMaterial({color:0xffffee});for(let x=-40;x<=40;x+=20)for(let z=-40;z<=40;z+=20){const l=new THREE.Mesh(new THREE.BoxGeometry(6,.2,.8),led);l.position.set(x,13.2-Math.abs(x)*.0,z);worldG.add(l)}
+ const st=stripeTex(),zb=new THREE.MeshBasicMaterial({map:st}),cpt=carpetTex(),zg=new THREE.MeshStandardMaterial({color:0x16a34a,roughness:.85,map:cpt,bumpMap:cpt,bumpScale:.6});
+ const zone=(x,z,w,d)=>{const b=new THREE.Mesh(PG(w+1.4,d+1.4,3),zb);b.rotation.x=-Math.PI/2;b.position.set(x,.035,z);worldG.add(b);const g=new THREE.Mesh(PG(w,d),zg);g.rotation.x=-Math.PI/2;g.position.set(x,.04,z);worldG.add(g)};
+ [[0,-24,46,15],[0,-6,46,15],[0,-15,46,3.2],[0,8,46,4],[0,6.5,8,43]].forEach(([x,z,w,d])=>{const b=new THREE.Mesh(PG(w+1.2,d+1.2,3),zb);b.rotation.x=-Math.PI/2;b.position.set(x,.035,z);worldG.add(b);const c=new THREE.Mesh(PG(w,d),zg);c.rotation.x=-Math.PI/2;c.position.set(x,.04,z);c.receiveShadow=true;worldG.add(c)});
+ zone(0,22,20,12);
+ RM.forEach((r,i)=>{zone(r.x,r.z,11,15);const m=mkMachine(r);loadMachine(m,i);m.traverse(o=>{if(o.isMesh)o.castShadow=true});{const pl=new THREE.PointLight(0xffb870,40,24);pl.position.set(r.x,8,r.z);worldG.add(pl)}m.position.set(r.x,0,r.z-3);m.userData.room=i;worldG.add(m);machines[i]=m;
+  r.items=r.it.map((n,k)=>{const im=new THREE.Mesh(GEO('oct',()=>new THREE.OctahedronGeometry(.45)),IM[r.c]||(IM[r.c]=new THREE.MeshStandardMaterial({color:r.c,emissive:r.c,emissiveIntensity:.9})));
+   im.position.set(r.x+(Math.random()*8-4),1,r.z+(Math.random()*8-3));im.visible=false;im.userData={act:'item',room:i,idx:k,got:false};worldG.add(im);itemMeshes.push(im);return im})});
+ buildLobby();
+ // conveyor
+ const cv=box(12,.6,3,0x333a40,20,.3,-9);cvMesh=cv;worldG.add(cv);doorPos=new THREE.Vector3(30,0,53);
+ for(let i=0;i<6;i++){const d=cyl(.6,.6,1.1,0xe6c200,14.8+i*1.9,1.15,-9);worldG.add(d);drums.push(d)}
+ // truk pengangkut di ujung conveyor
+ {const T=new THREE.Group();const tk=cyl(1.6,1.6,8,0xe5e7eb,0,2.5,1.2);tk.rotation.x=Math.PI/2;T.add(tk,box(4.4,2.4,2.4,0x1f6fe0,0,1.7,-3.9),box(3.6,1,.1,0x93c5fd,0,2.2,-5.12),box(4.8,.5,12,0x374151,0,.5,0));
+  [-3.5,0,3.5].forEach(z=>[-2.4,2.4].forEach(x=>{const w=cyl(.8,.8,.5,0x111827,x,.8,z);w.rotation.z=Math.PI/2;T.add(w)}));T.position.set(28.8,0,-9);worldG.add(T)}
+ // pekerja pendukung
+ ['o','o','o','b','b','g','g'].forEach((role,i)=>{const col={o:0xff8c00,b:0x1f6fe0,g:0x22b455}[role];
+  buildChar({id:'cw'+i,f:AV[i%4].f,uni:AV[i%4].uni,helm:col,apd:1}).then(m=>{m.visible=false;worldG.add(m);m.userData.npc={role,st:'wait',t:1+i*2.2,path:[],at:'MD'};crowd.push(m)})})
+ // operator
+ RM.forEach((r,i)=>buildChar(opCfg(i)).then(m=>{m.position.set(r.x,0,r.z+(i==4?6:5));m.userData={act:'op',room:i};const ex=sprite('!',64,64,'#ffd84a','rgba(0,0,0,0)');ex.scale.set(2,2,1);ex.position.y=2.6;m.add(ex);m.userData.ex=ex;worldG.add(m);ops[i]=m}));
+ buildChar(GUIDE).then(m=>{guideModel=m;m.position.set(5,0,21);m.rotation.y=Math.PI*.8;worldG.add(m)});
+ awardMesh=new THREE.Group();awardMesh.add(cyl(.5,.8,.4,0xffd400,0,.2,0),cyl(.15,.15,1,0xffd400,0,.9,0),ball(.5,0xffd400,0,1.7,0));awardMesh.visible=false;awardMesh.userData.act='award';worldG.add(awardMesh);{const pl=new THREE.PointLight(0xffb870,40,24);pl.position.set(0,8,22);worldG.add(pl)}
+ buildPipes();buildRoomWalls();loadExtras();
+ loadG('./models/factory_interior.glb').then(gl=>{const o=gl.scene,bx=new THREE.Box3().setFromObject(o),sz=bx.getSize(new THREE.Vector3());const kk=110/Math.max(sz.x,sz.z,1);o.scale.setScalar(kk);LIM=Math.max(20,Math.min(53,sz.x*kk/2-3));const b2=new THREE.Box3().setFromObject(o),ct=b2.getCenter(new THREE.Vector3());o.position.set(-ct.x,-b2.min.y,-ct.z);o.traverse(n=>{if(n.isMesh){n.receiveShadow=true;n.frustumCulled=false}});worldG.add(o);shellG.visible=false;console.log('factory_interior.glb dimuat')}).catch(()=>{});
+ buildStage()}
+function resetWorld(){RM.forEach((r,i)=>{machines[i].userData.mat.color.set(0xc0392b);machines[i].userData.mat.emissive.set(0x330000);machines[i].userData.speed=.6;r.items.forEach(m=>{m.visible=false;m.userData.got=false});if(ops[i]){ops[i].userData.ex.visible=true}});
+ ppeBody.forEach(m=>m.visible=false);ppeCab.forEach(m=>m.visible=true);awardMesh.visible=false;drums.forEach((d,i)=>d.userData.sp=0)}
+// ===== AVATAR =====
+const avPromise=[];
+function placeAvatar(){if(!avModel)return;if(previewing){avModel.position.set(0,0,0);avModel.visible=true}else{avModel.position.set(0,0,44);avModel.visible=false}}
+async function setAvatar(i){avIdx=i;const pr=avPromise[i]||(avPromise[i]=buildChar(AV[i]).then(async m=>{await makePPE(m);scene.add(m);m.visible=false;return m}));const m=await pr;if(avIdx!==i)return;
+ if(avModel&&avModel!==m)avModel.visible=false;avModel=m;ppeBody=m.userData.ppeBody;placeAvatar();updateProfile()}
+function updateProfile(){$('pfN').textContent=playerName||'-';$('pfS').textContent=gameState?gameState.score:0;pimg($('pfC'),AV[avIdx].id);$('itN').textContent=gameState?gameState.inv.length:0}
+function openAvatars(){show('menu',false);show('avm');setPreview(true);const L=$('avL');L.innerHTML='';
+ AV.forEach((a,i)=>{const d=document.createElement('div');d.className='av'+(i==avIdx?' sel':'');d.innerHTML=`<img data-pid="${a.id}" width="128" height="128" alt=""><div>${a.n[lang]}</div>`;L.appendChild(d);pimg(d.firstChild,a.id);
+  d.onclick=async()=>{sfx(880);L.querySelectorAll('.av').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');await setAvatar(i)}})}
+// ===== DIALOG =====
+function say(who,txt,cb){const o=typeof who==='number'?ops[who]:guideModel;const nm=typeof who==='number'?`${lang?'Operator':'Operator'} – ${RM[who].n[lang]}`:'Pak Bima';
+ $('dgN').textContent=nm;$('dgT').innerHTML=txt[lang];pimg($('dgC'),typeof who==='number'?'op'+who:'bima');$('dlg').style.display='flex';dlgCb=cb||null;speak(txt[lang]);sfx(520,.1)}
+$('dlg').onclick=()=>{$('dlg').style.display='none';if(window.speechSynthesis)speechSynthesis.cancel();const c=dlgCb;dlgCb=null;if(c)c()};
+// ===== KUIS =====
+function showQuiz(q,title,cb){curQ={q,title,cb,ord:[0,1,2,3,4].sort(()=>Math.random()-.5),done:false};renderQuiz();show('quiz')}
+function renderQuiz(){if(!curQ)return;const{q,ord}=curQ;$('qT').textContent=Array.isArray(curQ.title)?curQ.title[lang]:curQ.title;$('qQ').textContent=q.q[lang];const O=$('qO');O.innerHTML='';ord.forEach((oi,k)=>{const b=document.createElement('button');b.className='opt';b.textContent='ABCDE'[k]+'. '+(q.o[oi][lang]||q.o[oi][0]);b.onclick=()=>{if(curQ.done)return;curQ.done=true;const ok=oi===q.a;b.classList.add(ok?'ok':'no');if(!ok)[...O.children][ord.indexOf(q.a)].classList.add('ok');sfx(ok?880:200,.25);setTimeout(()=>{show('quiz',false);const c=curQ.cb;curQ=null;c(ok)},1400)};O.appendChild(b)})}
+// ===== ALUR =====
+function objective(s){const o=$('obj');o.style.display=s?'block':'none';o.innerHTML=s||''}
+function startPre(){let i=0,right=0;const next=()=>{if(i>=3){show('brief',false);playIntro();return}showQuiz(PRE[i],`Pre-Test ${i+1}/3`,ok=>{i++;next()})};next()}
+function playIntro(){show('intro');const v=$('vid'),s=$('story');v.style.display='block';s.style.display='none';let fin=false;const go=()=>{if(fin)return;fin=true;clearInterval(introTimer);v.pause();show('intro',false);beginGame()};
+ $('bSkip').onclick=go;v.src='./intro_biodiesel.mp4';v.onended=go;v.onerror=()=>{v.style.display='none';s.style.display='block';const sc=[['🛢️ Minyak nabati bekas diubah menjadi bahan bakar ramah lingkungan.','🛢️ Used vegetable oil becomes eco-friendly fuel.'],['🔥 Suhu 60°C mempercepat tumbukan efektif antar molekul.','🔥 60°C speeds up effective collisions between molecules.'],['⚠️ Di atas 64,7°C metanol menguap — suhu harus terkendali!','⚠️ Above 64.7°C methanol evaporates — control the temperature!'],['🏭 Selamatkan produksi pabrik, ' + playerName + '!','🏭 Save the plant\'s production, ' + playerName + '!']];let k=0;const f=()=>{if(k>=4){go();return}s.textContent=sc[k][lang];k++};f();introTimer=setInterval(f,3200)};v.play().catch(()=>v.onerror())}
+function beginGame(){resize3D();resetWorld();gameState={mode:'play',score:0,inv:[],paused:false,step:'ppe',done:0,rooms:RM.map(()=>({started:false,got:0,done:false})),auto:null,cam:null,time:0};
+ camYaw=0;avModel.visible=true;avModel.position.set(0,0,24);avModel.rotation.y=Math.PI;guideModel.position.set(5,0,21);['hud'].forEach(i=>$(i).classList.add('on'));$('prof').style.display='flex';show('menu',false);
+ $('joy').style.display='block';updateProfile();setObj();
+ say('bima',[`Halo ${playerName}! Sebelum masuk area produksi, kenakan 5 APD di lemari kaca. Klik lemarinya!`,`Hi ${playerName}! Before entering production, wear the 5 PPE items in the glass cabinet. Click it!`])}
+function setObj(){const g=gameState;if(!g)return;const L=[['Ambil 5 APD di lemari kaca','Get the 5 PPE items from a glass cabinet'],['Rakit mesin di 5 ruangan ('+g.done+'/5)','Repair machines in 5 rooms ('+g.done+'/5)'],['Kembali ke lobi, klik lemari APD','Return to lobby, click PPE cabinet'],['Ambil penghargaan dari Pak Bima','Take the award from Pak Bima'],['Menuju pintu keluar','Head to the exit']];const i={ppe:0,rooms:1,ret:2,award:3,exit:4}[g.step];objective(L[i][lang]+(g.timer!=null?` ⏱ <span id="timer">${g.timer}s</span>`:''))}
+function dist(o){return avModel.position.distanceTo(o.getWorldPosition(new THREE.Vector3()))}
+function act(o){const g=gameState;if(!g||g.paused)return;const a=o.userData.act;
+ if(a==='cabinet'){if(dist(o)>12)return toast(t('far'));
+  if(g.step==='ppe'){ppeCab.forEach(m=>m.visible=false);ppeBody.forEach(m=>m.visible=true);g.inv=PPE.slice();sfx(990);toast(lang?'✔ 5 PPE items equipped':'✔ 5 APD terpasang');g.step='rooms';updateProfile();setObj();say('bima',['Bagus! Kini kamu aman. Ikuti saya ke Ruang 1 — gerakkan avatarmu sendiri dengan WASD/joystick.','Great! You are protected. Follow me to Room 1 — move your avatar yourself with WASD/joystick.'],()=>guideTo(0))}
+  else if(g.step==='ret'){ppeBody.forEach(m=>m.visible=false);ppeCab.forEach(m=>m.visible=true);g.inv=[];updateProfile();sfx(990);g.step='award';setObj();awardMesh.position.set(6.5,.5,23);awardMesh.visible=true;say('bima',['Semua APD kembali rapi. Ambil penghargaan 3D ini — klik!','All PPE returned neatly. Take this 3D award — click it!'])}return}
+ if(a==='award'){if(dist(o)>12)return toast(t('far'));if(g.step==='award')showCert();return}
+ if(g.step!=='rooms')return;
+ if(a==='item'){if(dist(o)>8)return toast(t('far'));pick(o);return}
+ const ri=o.userData.room;if(dist(o)>14)return toast(t('far'));talk(ri)}
+function talk(ri){const g=gameState,r=RM[ri],s=g.rooms[ri];if(s.done)return say(ri,['Mesin ini sudah beroperasi. Terima kasih!','This machine is already running. Thank you!']);
+ if(!s.started){say(ri,[`Selamat datang di Ruang ${ri+1}: ${r.n[0]}! Mesin kami lambat. Temukan 5 benda solusi yang berkilau${r.tm?` dalam ${r.tm} detik`:''}!`,`Welcome to Room ${ri+1}: ${r.n[1]}! Our machine is slow. Find the 5 glowing solution items${r.tm?` within ${r.tm} seconds`:''}!`],()=>{s.started=true;r.items.forEach(m=>m.visible=true);if(r.tm)startTimer(ri,r.tm)});return}
+ if(s.got<5)return say(ri,[`Masih kurang ${5-s.got} benda. Cari yang berkilau!`,`${5-s.got} items missing. Look for the glowing ones!`]);
+ const m=machines[ri].userData;m.mat.color.set(0x2ecc71);m.mat.emissive.set(0x0a3a10);m.speed=9;s.done=true;g.done++;g.score+=20;if(ops[ri])ops[ri].userData.ex.visible=false;clearInterval(timerId);g.timer=null;sfx(1100,.4);updateProfile();setObj();
+ say(ri,['Mesin menyala hijau dan berputar cepat! Kerja bagus!','The machine is green and spinning fast! Great job!'],()=>{if(g.done===5)finale();else guideTo(nextRoom())})}
+function pick(o){const g=gameState,{room,idx}=o.userData;if(o.userData.got)return;const nm=RM[room].it[idx];
+ const done=ok=>{o.userData.got=true;o.visible=false;g.rooms[room].got++;g.inv.push(nm);g.score+=ok?20:10;sfx(1200);updateProfile();toast(`+ ${nm[lang]}`);if(g.rooms[room].got===5)toast(lang?'Click the machine/operator to assemble!':'Klik mesin/operator untuk merakit!')};
+ const q=QB[room]&&QB[room][idx];if(q){g.paused=true;showQuiz(q,nm,ok=>{g.paused=false;done(ok)})}else done(true)}
+function startTimer(ri,sec){const g=gameState;clearInterval(timerId);g.timer=sec;setObj();timerId=setInterval(()=>{if(g.paused||$('dlg').style.display==='flex')return;g.timer--;const e=$('timer');if(e)e.textContent=g.timer+'s';if(g.timer<=0){clearInterval(timerId);if(g.rooms[ri].got<5&&!g.rooms[ri].done){say(ri,['Waktu habis! Ayo coba lagi.','Time is up! Let\'s try again.'],()=>startTimer(ri,sec))}}},1000)}
+function finale(){const g=gameState;g.cam={pos:new THREE.Vector3(24,9,3),look:new THREE.Vector3(24,1,-9),until:performance.now()+6000};drums.forEach(d=>d.userData.sp=3);objective(lang?'Biodiesel ready for sale!':'Biodiesel siap jual!');
+ setTimeout(()=>{g.cam=null;g.step='ret';setObj();guideTo(-1);say('bima',['Luar biasa! Biodiesel mengalir deras. Kembali ke lobi dan klik lemari APD untuk mengembalikannya.','Amazing! Biodiesel is flowing. Return to the lobby and click the PPE cabinet to put them back.'])},6200)}
+function showCert(){const g=gameState,st=Math.max(1,Math.min(5,Math.round(g.score/MAXSCORE*5)));g.stars=st;const c=$('certC'),x=c.getContext('2d');
+ x.fillStyle='#fffdf2';x.fillRect(0,0,1000,700);x.strokeStyle='#c9a227';x.lineWidth=14;x.strokeRect(25,25,950,650);x.strokeStyle='#0e8f86';x.lineWidth=4;x.strokeRect(45,45,910,610);x.textAlign='center';x.fillStyle='#0b3b5a';
+ x.font='bold 54px serif';x.fillText(lang?'CERTIFICATE OF COMPLETION':'SERTIFIKAT KELULUSAN',500,140);x.font='24px sans-serif';x.fillText(lang?'Biodiesel Factory Adventure — awarded to':'Biodiesel Factory Adventure — diberikan kepada',500,200);
+ x.font='bold 60px serif';x.fillStyle='#b8860b';x.fillText(playerName,500,290);x.fillStyle='#0b3b5a';x.font='26px sans-serif';x.fillText(lang?'for mastering temperature & reaction rate in biodiesel production':'atas penguasaan pengaruh suhu terhadap laju reaksi pada produksi biodiesel',500,350);
+ x.font='bold 36px sans-serif';x.fillText((lang?'Total Score: ':'Total Skor: ')+g.score,500,430);x.font='70px sans-serif';x.fillStyle='#e0a800';x.fillText('★'.repeat(st)+'☆'.repeat(5-st),500,520);x.fillStyle='#0b3b5a';x.font='22px sans-serif';x.fillText('Pak Bima — '+(lang?'Chief Engineer':'Kepala Insinyur'),500,610);show('cert');sfx(1300,.5)}
+$('bDl').onclick=()=>{const a=document.createElement('a');a.download=`Sertifikat_${playerName}.png`;a.href=$('certC').toDataURL('image/png');a.click();show('cert',false);const g=gameState;g.step='exit';awardMesh.visible=false;setObj();
+ say('bima',['Selamat! Mari kita keluar lewat pintu pabrik bersama-sama.','Congratulations! Let\'s walk out through the factory door together.'],()=>{g.auto=[{m:avModel,to:new THREE.Vector3(-1.2,0,29)},{m:guideModel,to:new THREE.Vector3(1.2,0,29)}];g.paused=false})};
+function exitToMenu(){clearInterval(timerId);if(window.speechSynthesis)speechSynthesis.cancel();$('fade').style.opacity=1;setTimeout(()=>{gameState=null;avModel.visible=false;resetWorld();$('hud').classList.remove('on');$('prof').style.display='none';$('joy').style.display='none';objective('');$('dlg').style.display='none';show('setm',false);show('menu');$('fade').style.opacity=0},1300)}
+// ===== INPUT =====
+let drag=null,moved=0;
+function pointer(){const el=renderer.domElement;ray=new THREE.Raycaster();
+ el.addEventListener('pointerdown',e=>{if(e.target!==el)return;drag={x:e.clientX,y:e.clientY};moved=0});
+ el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);camYaw-=dx*.006;camPitch=Math.max(.05,Math.min(1.2,camPitch+dy*.004));drag={x:e.clientX,y:e.clientY}});
+ el.addEventListener('pointerup',e=>{if(drag&&moved<8&&gameState&&gameState.mode==='play'){const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
+  const L=[...itemMeshes.filter(m=>m.visible),...ops.filter(Boolean),...machines,...cabinets,awardMesh.visible?awardMesh:null].filter(Boolean);const h=ray.intersectObjects(L,true);if(h.length){let o=h[0].object;while(o&&!(o.userData&&o.userData.act))o=o.parent;if(o)act(o)}}drag=null});
+ addEventListener('keydown',e=>keys[e.code]=1);addEventListener('keyup',e=>keys[e.code]=0);
+ const j=$('joy'),k=j.firstElementChild;let id=null;const mv=e=>{const r=j.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.x=dx;joy.y=-dy;k.style.transform=`translate(${dx*50}%,${dy*50}%)`};
+ j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});const up=()=>{id=null;joy.x=joy.y=0;k.style.transform=''};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up)}
+// ===== LOOP =====
+const MSAFE=new THREE.MeshStandardMaterial({color:0xcccccc});
+function validateMaterials(){scene.traverse(o=>{if(o.isMesh&&!o.material)o.material=MSAFE;else if(o.isMesh&&Array.isArray(o.material))o.material=o.material.map(m=>m||MSAFE)})}
+function animate(){requestAnimationFrame(animate);if(ctxLost)return;try{frame()}catch(e){if(!animate.e){animate.e=1;console.error('Loop 3D error:',e)}if(!ctxLost)try{validateMaterials();renderer.render(scene,camera)}catch(_){}}}
+function frame(){if(!(frameN++%60))validateMaterials();const dt=Math.min(clock.getDelta(),.1),tm=clock.elapsedTime;mixers.forEach(m=>m.update(dt));[avModel,guideModel,...crowd,...ops].forEach(m=>{if(m&&m.visible)animChar(m,dt)});
+ machines.forEach(m=>{m.userData.rotor.rotation.y+=m.userData.speed*dt});IOTM.emissiveIntensity=.8+Math.sin(tm*3)*.6;itemMeshes.forEach(m=>{if(m.visible){m.rotation.y+=dt*2;m.position.y=1+Math.sin(tm*3+m.id)*.25}});
+ ops.forEach(o=>{if(o&&o.userData.ex.visible)o.userData.ex.position.y=2.6+Math.sin(tm*4)*.15});
+ updateNPCs(dt,tm);
+ drums.forEach(d=>{const s=d.userData.sp||0;d.position.x+=s*dt;if(d.position.x>25.4)d.position.x=14.5});
+ const g=gameState;
+ if(!g||g.mode!=='play'){if(previewing&&avModel){avModel.rotation.y+=dt*.6;camera.position.set(0,1.1,3.8);camera.lookAt(0,.85,0)}else{const a=tm*.1;camera.position.set(Math.sin(a)*30,8,Math.cos(a)*30);camera.lookAt(0,3,0)}renderer.render(scene,camera);return}
+ updateDoor(dt);if(!g.auto)moveGuide(dt,tm);if(avModel){
+  if(g.auto){let all=true;g.auto.forEach(a=>{const d=a.to.clone().sub(a.m.position);d.y=0;if(d.length()>.4){all=false;d.normalize();a.m.position.addScaledVector(d,4*dt);a.m.rotation.y=Math.atan2(d.x,d.z)}});if(all&&!g.fading){g.fading=true;g.auto=null;exitToMenu()}}
+  else if(!g.paused){let ix=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=joy.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+   if(Math.hypot(ix,iy)>.1){const l=Math.min(1,Math.hypot(ix,iy)),fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);let vx=fx*iy+rx*ix,vz=fz*iy+rz*ix;const n=Math.hypot(vx,vz);vx/=n;vz/=n;
+    let nx=Math.max(-LIM,Math.min(LIM,avModel.position.x+vx*7*l*dt)),nz=Math.max(-53,Math.min(53,avModel.position.z+vz*7*l*dt));const sd=avModel.position.z>PZ?1:-1;if(sd*(nz-PZ)<.7&&(Math.abs(nx)>2.4||doorOpen<.75))nz=PZ+sd*.7;if(nz>PZ){nx=Math.max(-9.3,Math.min(9.3,nx));nz=Math.min(nz,27.2)}avModel.position.x=nx;avModel.position.z=nz;avModel.rotation.y=Math.atan2(vx,vz)}}
+  const p=avModel.position;const dp=$('dot');if(dp&&$('radar').classList.contains('on')){dp.style.left=((p.x+55)/110*100)+'%';dp.style.top=((p.z+55)/110*100)+'%';$('rco').textContent=`(X: ${p.x.toFixed(1)}, Z: ${p.z.toFixed(1)})`}
+  if(g.cam){camera.position.lerp(g.cam.pos,.05);camera.lookAt(g.cam.look)}
+  else{const tx=p.x,tz=p.z,ty=p.y+1.1;camera.position.set(tx+Math.sin(camYaw)*4.5,p.y+2.2+(camPitch-.35)*4,tz+Math.cos(camYaw)*4.5);camera.position.x=Math.max(-LIM-1,Math.min(LIM+1,camera.position.x));camera.position.z=Math.max(-54,Math.min(54,camera.position.z));if(avModel.position.z>PZ+.5){camera.position.x=Math.max(-9.6,Math.min(9.6,camera.position.x));camera.position.z=Math.min(camera.position.z,27.6)}camera.lookAt(tx,ty,tz)}}
+ renderer.render(scene,camera)}
+// ===== INIT =====
+function applyLang(){machines.forEach((m,i)=>{const sp=m&&m.userData.sp;if(sp){sp.material.map=tex(RM[i].n[lang],256,64,'#7fffd4');sp.material.needsUpdate=true}});document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('nm').placeholder=t('name_ph');$('matT').innerHTML=T.mattxt[lang];
+ $('sPause').textContent=gameState&&gameState.paused?t('cont'):t('pause');$('sMus').textContent=t('mus')+(musicOn?'ON':'OFF');$('sLang').textContent=t('bahasa');document.documentElement.lang=lang?'en':'id';
+ $('briefTxt').textContent=t('brief').replace('{n}',playerName||'');if(gameState)setObj();renderQuiz();
+ const L=$('invL');L.innerHTML=gameState&&gameState.inv.length?gameState.inv.map(i=>'• '+i[lang]).join('<br>'):t('empty')}
+function setLanguage(l){lang=l==='en'?1:0;applyLang()}
+function toggleLang(){setLanguage(lang?'id':'en')}
+function initAudio(){if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();startMusic()}}
+function resize3D(){if(!renderer||!camera)return;renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix()}
+let glOK=false;
+function noGL(){toast(lang?'3D unavailable: enable hardware acceleration / WebGL in your browser':'3D tidak tersedia: aktifkan akselerasi perangkat keras / WebGL di browser')}
+// 1) Semua event listener UI didaftarkan lebih dulu, tidak bergantung pada WebGL
+function bindUI(){
+ $('bLang').onclick=$('sLang').onclick=toggleLang;$('bMat').onclick=()=>{initAudio();show('matm')};$('bAv').onclick=()=>{if(!glOK)return noGL();initAudio();openAvatars()};
+ $('bPlay').onclick=()=>{if(!glOK)return noGL();initAudio();const n=$('nm').value.trim();if(!n)return toast(t('need'));playerName=n;resize3D();show('menu',false);show('brief');applyLang();updateProfile();pimg($('bpC'),'bima')};
+ $('bStartPre').onclick=startPre;
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>show(b.dataset.close,false));
+ $('bAvOk').onclick=()=>{setPreview(false);show('avm',false);show('menu')};
+ $('bRadar').onclick=()=>{show('radar');$('rmi').onerror=function(){this.style.display='none';const x=$('rmc').getContext('2d');x.fillStyle='#2b3a4a';x.fillRect(0,0,400,400);x.fillStyle='#2e9e55';[[-16,-24],[0,-24],[16,-24],[-14,-6],[12,-6],[0,22]].forEach(([a,b])=>x.fillRect((a+55)/110*400-35,(b+55)/110*400-31,70,62));x.fillStyle='#fff';x.font='11px sans-serif';['1','2','3','4','5','APD'].forEach((s,i)=>{const p=[[-16,-24],[0,-24],[16,-24],[-14,-6],[12,-6],[0,22]][i];x.fillText(s,(p[0]+55)/110*400-6,(p[1]+55)/110*400)});x.fillRect(340,380,40,8)};if($('rmi').complete&&!$('rmi').naturalWidth)$('rmi').onerror()};
+ $('bSet').onclick=()=>{applyLang();show('setm')};$('bItem').onclick=()=>{applyLang();show('invm')};
+ $('sPause').onclick=()=>{if(!gameState)return;gameState.paused=!gameState.paused;applyLang()};
+ $('sV-').onclick=()=>{vol=Math.max(0,vol-.2);toast('🔉 '+Math.round(vol*100)+'%')};$('sV+').onclick=()=>{vol=Math.min(1,vol+.2);toast('🔊 '+Math.round(vol*100)+'%')};
+ $('sMus').onclick=()=>{musicOn=!musicOn;applyLang()};$('sExit').onclick=exitToMenu;}
+// 2) Inisialisasi 3D — renderer dibungkus try/catch
+function initThree(){
+ try{
+  scene=new THREE.Scene();scene.add(worldG);camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
+  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default',failIfMajorPerformanceCaveat:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(innerWidth,innerHeight);renderer.domElement.id='game-canvas';document.body.prepend(renderer.domElement);glOK=true;
+  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();ctxLost=true;console.warn('WebGL context lost');toast(lang?'GPU memory ran out - restoring...':'Memori GPU habis - memulihkan...')});renderer.domElement.addEventListener('webglcontextrestored',()=>{ctxLost=false;console.log('WebGL context restored')});
+ }catch(err){console.warn("WebGL fallback:",err);scene=null;camera=null;renderer=null;glOK=false;noGL();return}
+ clock=new THREE.Clock();preloadModels();
+ try{buildWorld()}catch(e){console.error('buildWorld error:',e)}
+ if(!stage){try{buildStage()}catch(e){console.error('buildStage error:',e)}}
+ setAvatar(0).catch(e=>console.error('setAvatar error:',e));pointer();addEventListener('resize',resize3D);animate()}
+let booted=false;
+function boot(){if(booted)return;booted=true;
+ try{bindUI();setLanguage('id');makePortraits()}catch(e){console.error("UI init gagal:",e)}
+ try{initThree();if(glOK)setTimeout(()=>{if(renderer&&!renderer.getContext().isContextLost())console.log("3D SAFE MODE ACTIVE")},1500)}catch(e){console.error("3D init gagal:",e)}}
+window.addEventListener('DOMContentLoaded',boot);if(document.readyState!=='loading')boot();
+</script></body></html>
